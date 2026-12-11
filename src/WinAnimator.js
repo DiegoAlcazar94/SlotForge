@@ -115,7 +115,7 @@ export class WinAnimator {
     const scaleX2 = this.girl2.scale.x;
     const scaleY2 = this.girl2.scale.y;
 
-    const anim = this.app.ticker.add(() => {
+    const anim = () => {
       t += 0.12;
       const bounce = Math.abs(Math.sin(t)) * 8;
       const delta  = 1 + Math.abs(Math.sin(t * 1.5)) * 0.02;
@@ -130,7 +130,8 @@ export class WinAnimator {
         this.girl1.y = base1Y; this.girl1.scale.set(scaleX1, scaleY1);
         this.girl2.y = base2Y; this.girl2.scale.set(scaleX2, scaleY2);
       }
-    });
+    };
+    this.app.ticker.add(anim);
   }
 
   clear() {
@@ -151,14 +152,15 @@ export class WinAnimator {
     flash.endFill();
     this.overlayContainer.addChild(flash);
     let alpha = 0.25;
-    const fade = this.app.ticker.add(() => {
+    const fade = () => {
       alpha -= 0.015;
       flash.alpha = Math.max(0, alpha);
       if (alpha <= 0) {
         this.app.ticker.remove(fade);
         if (flash.parent) flash.parent.removeChild(flash);
       }
-    });
+    };
+    this.app.ticker.add(fade);
   }
 
   _cx(reelIndex) {

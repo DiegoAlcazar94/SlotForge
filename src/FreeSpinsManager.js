@@ -235,7 +235,7 @@ export class FreeSpinsManager {
 
     // Animation loop
     let t = 0;
-    const anim = this.app.ticker.add(() => {
+    const anim = () => {
       t += 0.04;
 
       // Fade in overlay
@@ -268,7 +268,8 @@ export class FreeSpinsManager {
           onReady();
         });
       }
-    });
+    };
+    this.app.ticker.add(anim);
   }
 
   _showOutro(onComplete) {
@@ -320,7 +321,7 @@ export class FreeSpinsManager {
     this.overlay.addChild(wonText);
 
     let t = 0;
-    const anim = this.app.ticker.add(() => {
+    const anim = () => {
       t += 0.04;
       this.overlay.alpha = Math.min(1, t * 3);
       if (t > 0.7) wonText.alpha = Math.min(1, (t - 0.7) * 4);
@@ -333,7 +334,8 @@ export class FreeSpinsManager {
           onComplete();
         });
       }
-    });
+    };
+    this.app.ticker.add(anim);
   }
 
   // ── HELPERS ───────────────────────────────────────────────
@@ -353,7 +355,7 @@ export class FreeSpinsManager {
       p._life = Math.random() * 0.5 + 0.5;
       this.overlay.addChild(p);
 
-      const tick = this.app.ticker.add(() => {
+      const tick = () => {
         if (!this.overlay.visible) { this.app.ticker.remove(tick); return; }
         p.x     += p._vx;
         p.y     += p._vy;
@@ -364,18 +366,20 @@ export class FreeSpinsManager {
           this.app.ticker.remove(tick);
           if (p.parent) p.parent.removeChild(p);
         }
-      });
+      };
+      this.app.ticker.add(tick);
     }
   }
 
   _fadeOut(container, onComplete) {
-    const fade = this.app.ticker.add(() => {
+    const fade = () => {
       container.alpha -= 0.045;
       if (container.alpha <= 0) {
         this.app.ticker.remove(fade);
         container.alpha = 0;
         onComplete();
       }
-    });
+    };
+    this.app.ticker.add(fade);
   }
 }

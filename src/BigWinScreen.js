@@ -117,7 +117,7 @@ export class BigWinScreen {
                        : tier.id === 'mega'  ? 0.75
                        :                       0.70;
 
-    const anim = this.app.ticker.add(() => {
+    const anim = () => {
       t += 0.04;
 
       // Fade in general
@@ -170,7 +170,8 @@ export class BigWinScreen {
         this._activeTicker = null;
         this._dismiss(onDone);
       }
-    });
+    };
+    this.app.ticker.add(anim);
 
     this._activeTicker = anim;
 
@@ -215,7 +216,7 @@ export class BigWinScreen {
       p._speed = speedMult;
       this.container.addChild(p);
 
-      const tick = this.app.ticker.add(() => {
+      const tick = () => {
         if (!this.container.visible) { this.app.ticker.remove(tick); return; }
         const now    = performance.now() / 1000;
         const angle  = p._base.angle + now * p._speed * 0.4;
@@ -223,7 +224,8 @@ export class BigWinScreen {
         p.x     = W / 2 + Math.cos(angle) * wobble;
         p.y     = H / 2 + Math.sin(angle) * wobble;
         p.alpha = 0.35 + Math.abs(Math.sin(now * 2.5 + p._phase)) * 0.65;
-      });
+      };
+      this.app.ticker.add(tick);
     }
 
     // Burst de partículas libres al inicio
@@ -246,7 +248,7 @@ export class BigWinScreen {
       p._life = 1;
       this.container.addChild(p);
 
-      const tick = this.app.ticker.add(() => {
+      const tick = () => {
         if (!this.container.visible) { this.app.ticker.remove(tick); return; }
         p._vy   += 0.18;
         p.x     += p._vx;
@@ -258,7 +260,8 @@ export class BigWinScreen {
           this.app.ticker.remove(tick);
           if (p.parent) p.parent.removeChild(p);
         }
-      });
+      };
+      this.app.ticker.add(tick);
     }
   }
 
@@ -267,7 +270,7 @@ export class BigWinScreen {
     // llamaba a onDone dos veces y consumía dos free spins de golpe.
     if (this._dismissing) return;
     this._dismissing = true;
-    const fade = this.app.ticker.add(() => {
+    const fade = () => {
       this.container.alpha -= 0.055;
       if (this.container.alpha <= 0) {
         this.app.ticker.remove(fade);
@@ -276,6 +279,7 @@ export class BigWinScreen {
         this.container.removeChildren();
         onDone();
       }
-    });
+    };
+    this.app.ticker.add(fade);
   }
 }
