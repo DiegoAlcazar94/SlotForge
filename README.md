@@ -74,20 +74,34 @@ Install the "Live Server" extension and click "Go Live"
 
 ## Game Mechanics
 
+**Bet** — the bet is the total stake per spin, split evenly across the 9 paylines.
+Line wins pay `payout × (bet / 9)`, left to right, 3+ in a row. Wild substitutes for
+every symbol except Scatter and Bonus.
+
 **Symbols and weights** — each symbol has a probability weight that controls
 how often it appears. Lower weight = rarer = higher payout.
 
-| Symbol | Weight | x3  | x4  | x5   |
-|--------|--------|-----|-----|------|
-| 7      | 1      | 50  | 150 | 500  |
-| BAR    | 3      | 20  | 60  | 200  |
-| Bell   | 5      | 10  | 30  | 100  |
-| Cherry | 8      | 5   | 15  | 50   |
-| Lemon  | 10     | 3   | 8   | 25   |
-| Grape  | 10     | 3   | 8   | 25   |
+| Symbol        | Weight | x3  | x4   | x5   |
+|---------------|--------|-----|------|------|
+| Wild          | 1      | 500 | 1500 | 5000 |
+| Dino 4        | 3      | 170 | 400  | 1500 |
+| Dino 1        | 4      | 115 | 300  | 1000 |
+| Dino 2 / 3    | 5      | 70  | 200  | 600  |
+| A / K         | 7      | 35  | 100  | 300  |
+| Q / J / 10    | 8      | 24  | 50   | 150  |
+
+**Scatter** (weight 2) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet.
+
+**Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier.
 
 **Paylines** — 9 predefined paths across the 5×3 grid,
 including horizontal, diagonal, and V-shaped patterns.
+
+**RTP** — ~96% (base game ~92.5% + free spins ~3.5%), measured over 20M simulated spins.
+Re-run it after changing the paytable with:
+```bash
+node tools/rtp-sim.mjs 5000000
+```
 
 ---
 
