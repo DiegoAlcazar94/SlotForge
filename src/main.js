@@ -332,35 +332,6 @@ function _onSpin() {
   });
 }
 
-function _afterBigWin() {
-  // Retoma el flujo normal después de cerrar la pantalla de big win
-  if (inFreeSpins) {
-    const remaining = freeSpinsManager.consumeSpin();
-    if (remaining <= 0) {
-      soundManager.playFreeSpinComplete();
-      freeSpinsManager.end(() => {
-        inFreeSpins = false;
-        spinContainer.interactive = true;
-        spinContainer.alpha       = 1;
-      });
-    } else {
-      setTimeout(() => _onSpin(), 800);
-    }
-    return;
-  }
-  if (autoPlaying) {
-    autoSpinsLeft--;
-    autoText.text = `${autoSpinsLeft}`;
-    if (autoSpinsLeft <= 0 || balance < bet) {
-      autoPlaying   = false;
-      autoText.text = '';
-      autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
-    } else {
-      setTimeout(() => _onSpin(), 800);
-    }
-  }
-}
-
 function _checkWins() {
   const matrix  = reels.map(reel => reel.getVisibleSymbols());
   const wins    = winChecker.check(matrix, bet);
@@ -393,6 +364,8 @@ function _checkWins() {
     balanceText.text = `${balance}`;
     if (inFreeSpins) freeSpinsManager.addWin(total);
 
+    winAnimator.celebrateGirls();
+
     // ── BIG WIN CHECK ──────────────────────────────────────
     const tier = BigWinScreen.getTier(total, bet);
     if (tier) {
@@ -400,21 +373,24 @@ function _checkWins() {
       else if (tier.id === 'mega')  soundManager.playMegaWin();
       else                          soundManager.playBigWin();
 
-      winAnimator.celebrateGirls();
-      bigWinScreen.show(tier, total, _afterBigWin);
-      return; // flujo continúa desde _afterBigWin
+      // El flujo (free spins / bonus / autoplay) continúa al cerrar la pantalla
+      bigWinScreen.show(tier, total, () => _resolveSpin(total, bonus, true));
+      return;
     }
-
-    winAnimator.celebrateGirls();
   } else {
     soundManager.playNoWin();
   }
 
+  _resolveSpin(total, bonus, false);
+}
+
+// Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
+function _resolveSpin(total, bonus, afterBigWin) {
   // ── FREE SPINS FLOW ───────────────────────────────────────
   if (inFreeSpins) {
     const remaining = freeSpinsManager.consumeSpin();
-    const delay     = total > 0 ? 1400 : 600;
     if (remaining <= 0) {
+      const delay = afterBigWin ? 0 : (total > 0 ? 1400 : 600);
       setTimeout(() => {
         soundManager.playFreeSpinComplete();
         freeSpinsManager.end(() => {
@@ -424,7 +400,7 @@ function _checkWins() {
         });
       }, delay);
     } else {
-      setTimeout(() => _onSpin(), 1000);
+      setTimeout(() => _onSpin(), afterBigWin ? 800 : 1000);
     }
     return;
   }
@@ -456,7 +432,7 @@ function _checkWins() {
       autoText.text = '';
       autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
     } else {
-      setTimeout(() => _onSpin(), 600);
+      setTimeout(() => _onSpin(), afterBigWin ? 800 : 600);
     }
   }
 }
