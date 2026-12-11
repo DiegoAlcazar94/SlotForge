@@ -162,7 +162,7 @@ lessContainer.x = BET_CENTER_X - BET_GAP;
 lessContainer.y = PANEL_MID_Y + 10;
 lessContainer.on('pointerdown', () => {
   lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess2.png');
-  if (!isSpinning && !autoPlaying && bet > 1) { bet = Math.max(1, bet - 5); betText.text = `${bet}`; }
+  if (!isSpinning && !autoPlaying && !inFreeSpins && bet > 1) { bet = Math.max(1, bet - 5); betText.text = `${bet}`; }
 });
 lessContainer.on('pointerup',  () => { lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess.png'); });
 lessContainer.on('pointerout', () => { lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess.png'); });
@@ -179,7 +179,7 @@ addContainer.x = BET_CENTER_X + BET_GAP;
 addContainer.y = PANEL_MID_Y + 10;
 addContainer.on('pointerdown', () => {
   addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd2.png');
-  if (!isSpinning && !autoPlaying && bet < balance) { bet = Math.min(balance, bet + 5); betText.text = `${bet}`; }
+  if (!isSpinning && !autoPlaying && !inFreeSpins && bet < balance) { bet = Math.min(balance, bet + 5); betText.text = `${bet}`; }
 });
 addContainer.on('pointerup',  () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
 addContainer.on('pointerout', () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
@@ -293,6 +293,7 @@ app.stage.addChild(autoText);
 // ── LÓGICA ────────────────────────────────────────────────
 
 function _onAutoPlay() {
+  if (inFreeSpins) return;
   if (isSpinning && !autoPlaying) return;
   if (autoPlaying) {
     autoPlaying   = false;
@@ -414,11 +415,9 @@ function _resolveSpin(total, bonus, afterBigWin) {
     autoPlaying   = false;
     autoText.text = '';
     autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
+    inFreeSpins = true; // bloquea apuesta y AUTO desde ya (también durante la intro)
     setTimeout(() => {
-      freeSpinsManager.trigger(() => {
-        inFreeSpins = true;
-        _onSpin();
-      });
+      freeSpinsManager.trigger(() => _onSpin());
     }, 900);
     return;
   }
