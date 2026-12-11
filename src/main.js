@@ -298,6 +298,13 @@ autoText.x = SPINS_X;
 autoText.y = PANEL_MID_Y - 15;
 app.stage.addChild(autoText);
 
+// ── CAPA DE PANTALLAS SUPERPUESTAS ────────────────────────
+// Free spins y Big Win se crean antes que el panel inferior, así que quedaban
+// por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
+// (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
+// al final del stage, por encima de toda la UI.
+app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bigWinScreen.container);
+
 // ── LÓGICA ────────────────────────────────────────────────
 
 function _onAutoPlay() {
