@@ -1,4 +1,5 @@
 // src/BigWinScreen.js
+import { formatCredits } from './Credits.js';
 
 export const WIN_TIERS = [
   {
@@ -148,7 +149,7 @@ export class BigWinScreen {
         counterText.text  = `+${Math.floor(coinCounted)}`;
 
         if (coinCounted >= total) {
-          counterText.text = `+${total}`;
+          counterText.text = `+${formatCredits(total)}`;
           counterText.scale.set(1 + Math.sin(t * 6) * 0.025);
         }
       }

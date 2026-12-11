@@ -1,4 +1,5 @@
 // src/FreeSpinsManager.js
+import { formatCredits, roundCredits } from './Credits.js';
 
 export class FreeSpinsManager {
   constructor(app, appWidth, appHeight) {
@@ -46,7 +47,7 @@ export class FreeSpinsManager {
 
   /** Accumulate winnings for the outro screen. */
   addWin(amount) {
-    this.totalWon += amount;
+    this.totalWon = roundCredits(this.totalWon + amount);
   }
 
   isActive()       { return this.active; }
@@ -306,7 +307,7 @@ export class FreeSpinsManager {
     title.y = H / 2 - 60;
     this.overlay.addChild(title);
 
-    const wonText = new PIXI.Text(`YOU WON   ${this.totalWon}`, {
+    const wonText = new PIXI.Text(`YOU WON   ${formatCredits(this.totalWon)}`, {
       fontFamily:    'Arial Black',
       fontSize:      34,
       fill:          0x00ff88,

@@ -9,6 +9,7 @@ import { LoadingScreen } from './LoadingScreen.js';
 import { StartScreen } from './StartScreen.js';
 import { FreeSpinsManager } from './FreeSpinsManager.js';
 import { BigWinScreen } from './BigWinScreen.js';
+import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
 const APP_HEIGHT  = 768;
@@ -125,7 +126,7 @@ balanceLabel.x = BAL_X;
 balanceLabel.y = PANEL_MID_Y - 18;
 app.stage.addChild(balanceLabel);
 
-const balanceText = new PIXI.Text(`${balance}`, valueStyle);
+const balanceText = new PIXI.Text(formatCredits(balance), valueStyle);
 balanceText.anchor.set(0, 0.5);
 balanceText.x = BAL_X;
 balanceText.y = PANEL_MID_Y + 12;
@@ -179,7 +180,7 @@ addContainer.x = BET_CENTER_X + BET_GAP;
 addContainer.y = PANEL_MID_Y + 10;
 addContainer.on('pointerdown', () => {
   addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd2.png');
-  if (!isSpinning && !autoPlaying && !inFreeSpins && bet < balance) { bet = Math.min(balance, bet + 5); betText.text = `${bet}`; }
+  if (!isSpinning && !autoPlaying && !inFreeSpins && bet < balance) { bet = Math.min(Math.floor(balance), bet + 5); betText.text = `${bet}`; }
 });
 addContainer.on('pointerup',  () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
 addContainer.on('pointerout', () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
@@ -317,8 +318,8 @@ function _onSpin() {
   reelsStopped = 0;
 
   if (!inFreeSpins) {
-    balance         -= bet;
-    balanceText.text = `${balance}`;
+    balance          = roundCredits(balance - bet);
+    balanceText.text = formatCredits(balance);
   }
 
   reels.forEach((reel, i) => {
@@ -360,9 +361,11 @@ function _checkWins() {
   isSpinning = false;
   spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');
 
+  total = roundCredits(total);
+
   if (total > 0) {
-    balance         += total;
-    balanceText.text = `${balance}`;
+    balance          = roundCredits(balance + total);
+    balanceText.text = formatCredits(balance);
     if (inFreeSpins) freeSpinsManager.addWin(total);
 
     winAnimator.celebrateGirls();
