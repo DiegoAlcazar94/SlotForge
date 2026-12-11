@@ -431,7 +431,8 @@ function _resolveSpin(total, bonus, afterBigWin) {
       autoText.text = '';
       autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
     } else {
-      setTimeout(() => _onSpin(), afterBigWin ? 800 : 600);
+      // Si el jugador para el AUTO durante la espera, no se lanza la tirada
+      setTimeout(() => { if (autoPlaying) _onSpin(); }, afterBigWin ? 800 : 600);
     }
   }
 }
