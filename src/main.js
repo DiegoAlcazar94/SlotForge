@@ -74,6 +74,7 @@ let autoSpinsLeft  = 0;
 // Teclas: B = Big Win + Bonus · N = solo Bonus · W = solo Big Win
 const DEBUG = new URLSearchParams(location.search).has('debug');
 let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
+let resolveCount = 0;      // cuántas veces se ha resuelto una tirada (detecta callbacks duplicados)
 
 const reels = [];
 for (let i = 0; i < REEL_COUNT; i++) {
@@ -399,6 +400,7 @@ function _checkWins() {
 
 // Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
 function _resolveSpin(total, bonus, afterBigWin) {
+  resolveCount++;
   // ── FREE SPINS FLOW ───────────────────────────────────────
   if (inFreeSpins) {
     const remaining = freeSpinsManager.consumeSpin();
@@ -469,6 +471,8 @@ if (DEBUG) {
       balance, bet, isSpinning, autoPlaying, inFreeSpins,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
+      bigWinAlpha: bigWinScreen.container.alpha,
+      resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
     }),
