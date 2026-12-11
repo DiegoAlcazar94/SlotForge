@@ -1,5 +1,5 @@
 // src/main.js
-import { buildWeightedPool } from './SymbolMap.js';
+import { buildWeightedPool, SYMBOLS } from './SymbolMap.js';
 import { Reel } from './Reel.js';
 import { WinChecker } from './WinChecker.js';
 import { WinAnimator } from './WinAnimator.js';
@@ -68,6 +68,12 @@ let bet            = 10;
 let isSpinning     = false;
 let autoPlaying    = false;
 let autoSpinsLeft  = 0;
+
+// ── MODO DEBUG (?debug en la URL) ─────────────────────────
+// Permite forzar el resultado de la próxima tirada para probar casos raros.
+// Teclas: B = Big Win + Bonus · N = solo Bonus · W = solo Big Win
+const DEBUG = new URLSearchParams(location.search).has('debug');
+let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
 
 const reels = [];
 for (let i = 0; i < REEL_COUNT; i++) {
@@ -322,6 +328,9 @@ function _onSpin() {
     balanceText.text = formatCredits(balance);
   }
 
+  const forced = forcedResult;
+  forcedResult = null;
+
   reels.forEach((reel, i) => {
     setTimeout(() => {
       soundManager.playReelTick();
@@ -329,7 +338,7 @@ function _onSpin() {
         soundManager.playReelStop();
         reelsStopped++;
         if (reelsStopped === reels.length) _checkWins();
-      });
+      }, forced ? forced[i].map(_symbolById) : null);
     }, i * 150);
   });
 }
@@ -438,6 +447,37 @@ function _resolveSpin(total, bonus, afterBigWin) {
       setTimeout(() => { if (autoPlaying) _onSpin(); }, afterBigWin ? 800 : 600);
     }
   }
+}
+
+function _symbolById(id) {
+  const sym = SYMBOLS.find(s => s.id === id);
+  if (!sym) throw new Error(`Símbolo desconocido: ${id}`);
+  return sym;
+}
+
+if (DEBUG) {
+  // Fila central con 5× '4' → Super Win; Bonus arriba en los carretes 1, 3 y 5.
+  const SCENARIOS = {
+    b: [['bonus','4','J'], ['Q','4','10'], ['bonus','4','J'], ['K','4','Q'], ['bonus','4','10']],
+    n: [['bonus','A','J'], ['Q','K','10'], ['bonus','Q','J'], ['K','10','Q'], ['bonus','J','10']],
+    w: [['A','4','J'],     ['Q','4','10'], ['K','4','J'],     ['K','4','Q'], ['J','4','10']],
+  };
+  window.slotDebug = {
+    force(matrix) { forcedResult = matrix; },
+    scenario(key) { forcedResult = SCENARIOS[key]; },
+    state: () => ({
+      balance, bet, isSpinning, autoPlaying, inFreeSpins,
+      freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
+      bigWinVisible: bigWinScreen.container.visible,
+      freeSpinsOverlay: freeSpinsManager.overlay.visible,
+      freeSpinsHud: freeSpinsManager.hud.visible,
+    }),
+  };
+  window.addEventListener('keydown', e => {
+    const key = e.key.toLowerCase();
+    if (SCENARIOS[key]) { forcedResult = SCENARIOS[key]; console.log(`[debug] próxima tirada forzada: ${key}`); }
+  });
+  console.log('[debug] activo — B: Big Win + Bonus · N: Bonus · W: Big Win');
 }
 
 new LoadingScreen(app, () => {

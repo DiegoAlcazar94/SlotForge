@@ -13,6 +13,7 @@ export class Reel {
     this.spinning   = false;
     this.frameCount = 0;
     this.onComplete = null;
+    this.forced     = null;   // símbolos forzados para la próxima parada (modo debug)
 
     this.container   = new PIXI.Container();
     this.container.x = x;
@@ -58,11 +59,13 @@ export class Reel {
     return container;
   }
 
-  spin(onComplete = null) {
+  /** @param {object[]|null} forced — datos de símbolo (de arriba abajo) con los que debe parar; solo debug */
+  spin(onComplete = null, forced = null) {
     if (this.spinning) return;
     this.spinning   = true;
     this.frameCount = 0;
     this.onComplete = onComplete;
+    this.forced     = forced;
   }
 
   _update() {
@@ -89,6 +92,7 @@ export class Reel {
     if (this.frameCount >= SPIN_DURATION) {
       this.spinning = false;
       this._snapToGrid();
+      if (this.forced) this._applyForced();
       if (this.onComplete) this.onComplete();
     }
   }
@@ -98,6 +102,16 @@ export class Reel {
     for (let i = 0; i < this.symbols.length; i++) {
       this.symbols[i].y = i * sz;
     }
+  }
+
+  _applyForced() {
+    this.forced.forEach((data, row) => {
+      const old = this.symbols[row];
+      const sym = this._createSymbol(data, row);
+      this.symbols[row] = sym;
+      old.destroy({ children: true });
+    });
+    this.forced = null;
   }
 
   getVisibleSymbols() {
