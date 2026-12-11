@@ -71,6 +71,7 @@ export class BigWinScreen {
     bg.beginFill(0x000000, 0.88);
     bg.drawRect(0, 0, W, H);
     bg.endFill();
+    bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.container.addChild(bg);
 
     // ── GLOW RADIAL ───────────────────────────────────────

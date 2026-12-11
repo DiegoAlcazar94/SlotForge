@@ -178,6 +178,7 @@ export class FreeSpinsManager {
     bg.beginFill(0x000000, 0.90);
     bg.drawRect(0, 0, W, H);
     bg.endFill();
+    bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.overlay.addChild(bg);
 
     // Green radial glow behind title
@@ -279,6 +280,7 @@ export class FreeSpinsManager {
     bg.beginFill(0x000000, 0.90);
     bg.drawRect(0, 0, W, H);
     bg.endFill();
+    bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.overlay.addChild(bg);
 
     const glow = new PIXI.Graphics();

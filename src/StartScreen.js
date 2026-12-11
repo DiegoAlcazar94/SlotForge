@@ -25,6 +25,7 @@ export class StartScreen {
     bg.beginFill(0x0a0a0f);
     bg.drawRect(0, 0, w, h);
     bg.endFill();
+    bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.container.addChild(bg);
 
     const grid = new PIXI.Graphics();
