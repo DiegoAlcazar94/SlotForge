@@ -64,6 +64,7 @@ export class BigWinScreen {
     this.container.interactive = true;
     this.container.alpha       = 0;
     this._activeTicker         = null;
+    this._dismissing           = false;
 
     // ── BACKDROP ──────────────────────────────────────────
     const bg = new PIXI.Graphics();
@@ -260,6 +261,10 @@ export class BigWinScreen {
   }
 
   _dismiss(onDone) {
+    // Evita cerrar dos veces (clic durante el cierre automático), lo que
+    // llamaba a onDone dos veces y consumía dos free spins de golpe.
+    if (this._dismissing) return;
+    this._dismissing = true;
     const fade = this.app.ticker.add(() => {
       this.container.alpha -= 0.055;
       if (this.container.alpha <= 0) {
