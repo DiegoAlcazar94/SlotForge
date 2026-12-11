@@ -34,6 +34,11 @@ export const WIN_TIERS = [
   },
 ];
 
+// Unidades de 't' de la animación: avanza 0.04 por frame a 60 fps (2.4 por segundo).
+const T_PER_FRAME   = 0.04;
+// A partir de qué 't' se puede saltar la pantalla con un clic (~0.5 s, ya con la imagen dentro).
+const SKIP_AFTER_T  = 1.2;
+
 export class BigWinScreen {
   constructor(app, appWidth, appHeight) {
     this.app = app;
@@ -60,7 +65,7 @@ export class BigWinScreen {
    */
   show(tier, total, onDone) {
     const W = this.W, H = this.H;
-    this.container.removeChildren();
+    this._destroyChildren();
     this.container.visible     = true;
     this.container.interactive = true;
     this.container.alpha       = 0;
@@ -117,8 +122,11 @@ export class BigWinScreen {
                        : tier.id === 'mega'  ? 0.75
                        :                       0.70;
 
-    const anim = () => {
-      t += 0.04;
+    let skipEnabled  = false;
+
+    // delta = 1 a 60 fps, 0.5 a 120 fps: la duración no depende del monitor
+    const anim = (delta) => {
+      t += T_PER_FRAME * delta;
 
       // Fade in general
       this.container.alpha = Math.min(1, t * 3.5);
@@ -144,7 +152,7 @@ export class BigWinScreen {
       // ── Contador: aparece tras la imagen ──────────────
       if (t > 0.9) {
         counterText.alpha = Math.min(1, (t - 0.9) * 5);
-        const speed       = Math.max(1, total / 100);
+        const speed       = Math.max(1, total / 100) * delta;
         coinCounted       = Math.min(total, coinCounted + speed);
         counterText.text  = `+${Math.floor(coinCounted)}`;
 
@@ -164,6 +172,18 @@ export class BigWinScreen {
         img.x = W / 2;
       }
 
+      // Clic para saltar: se habilita por tiempo de animación (antes era un
+      // setTimeout de 1.5 s que no se cancelaba y llegaba tarde en el Big Win).
+      if (!skipEnabled && t >= SKIP_AFTER_T) {
+        skipEnabled = true;
+        bg.cursor   = 'pointer';
+        bg.once('pointerdown', () => {
+          this.app.ticker.remove(anim);
+          this._activeTicker = null;
+          this._dismiss(onDone);
+        });
+      }
+
       // Hold → cerrar
       if (t >= tier.holdTime) {
         this.app.ticker.remove(anim);
@@ -174,20 +194,6 @@ export class BigWinScreen {
     this.app.ticker.add(anim);
 
     this._activeTicker = anim;
-
-    // Click para saltar (tras 1.5s)
-    setTimeout(() => {
-      if (!this.container.visible) return;
-      bg.interactive = true;
-      bg.cursor      = 'pointer';
-      bg.once('pointerdown', () => {
-        if (this._activeTicker) {
-          this.app.ticker.remove(this._activeTicker);
-          this._activeTicker = null;
-        }
-        this._dismiss(onDone);
-      });
-    }, 1500);
   }
 
   // ── PRIVATE ───────────────────────────────────────────────
@@ -270,16 +276,24 @@ export class BigWinScreen {
     // llamaba a onDone dos veces y consumía dos free spins de golpe.
     if (this._dismissing) return;
     this._dismissing = true;
-    const fade = () => {
-      this.container.alpha -= 0.055;
+    const fade = (delta) => {
+      this.container.alpha -= 0.055 * delta;
       if (this.container.alpha <= 0) {
         this.app.ticker.remove(fade);
         this.container.visible     = false;
         this.container.interactive = false;
-        this.container.removeChildren();
+        this._destroyChildren();
         onDone();
       }
     };
     this.app.ticker.add(fade);
+  }
+
+  // removeChildren() solo los desengancha: hay que destruirlos para liberar
+  // las texturas de los textos y la geometría de los gráficos.
+  _destroyChildren() {
+    for (const child of this.container.removeChildren()) {
+      child.destroy({ children: true });
+    }
   }
 }
