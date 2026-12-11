@@ -317,8 +317,12 @@ function _onAutoPlay() {
     autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
     return;
   }
+  // Sin saldo para la apuesta no se activa: si no, el AUTO quedaba encendido
+  // sin girar y bloqueaba +/- (el jugador no podía bajar la apuesta).
+  if (balance < bet) return;
   autoSpinsLeft = autoBtnOptions[selectedAuto];
   autoPlaying   = true;
+  autoText.text = `${autoSpinsLeft}`;   // contador visible desde la primera tirada
   autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto2.png');
   _onSpin();
 }
@@ -480,7 +484,7 @@ if (DEBUG) {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
     state: () => ({
-      balance, bet, isSpinning, autoPlaying, inFreeSpins,
+      balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
       bigWinAlpha: bigWinScreen.container.alpha,
