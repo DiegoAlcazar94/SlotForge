@@ -405,6 +405,17 @@ function _checkWins() {
   _resolveSpin(total, bonus, false);
 }
 
+// Entrada/salida de free spins: los premios usan la apuesta actual, así que
+// SPIN, +/- y AUTO quedan bloqueados y atenuados mientras duran.
+// (Los handlers de +/- y AUTO también comprueban inFreeSpins como segunda barrera.)
+function _setFreeSpinsMode(active) {
+  inFreeSpins = active;
+  for (const btn of [spinContainer, lessContainer, addContainer, autoContainer]) {
+    btn.interactive = !active;
+    btn.alpha       = active ? 0.5 : 1;
+  }
+}
+
 // Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
 function _resolveSpin(total, bonus, afterBigWin) {
   resolveCount++;
@@ -415,11 +426,7 @@ function _resolveSpin(total, bonus, afterBigWin) {
       const delay = afterBigWin ? 0 : (total > 0 ? 1400 : 600);
       setTimeout(() => {
         soundManager.playFreeSpinComplete();
-        freeSpinsManager.end(() => {
-          inFreeSpins = false;
-          spinContainer.interactive = true;
-          spinContainer.alpha       = 1;
-        });
+        freeSpinsManager.end(() => _setFreeSpinsMode(false));
       }, delay);
     } else {
       setTimeout(() => _onSpin(), afterBigWin ? 800 : 1000);
@@ -431,12 +438,10 @@ function _resolveSpin(total, bonus, afterBigWin) {
   if (bonus) {
     winAnimator.highlightBonuses(bonus.positions);
     soundManager.playBonusTrigger();
-    spinContainer.interactive = false;
-    spinContainer.alpha       = 0.5;
     autoPlaying   = false;
     autoText.text = '';
     autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
-    inFreeSpins = true; // bloquea apuesta y AUTO desde ya (también durante la intro)
+    _setFreeSpinsMode(true); // bloquea SPIN, apuesta y AUTO desde ya (también durante la intro)
     setTimeout(() => {
       freeSpinsManager.trigger(() => _onSpin());
     }, 900);
