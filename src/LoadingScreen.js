@@ -1,10 +1,19 @@
 // src/LoadingScreen.js
 
 export class LoadingScreen {
-  constructor(app, onComplete) {
+  /**
+   * @param {function} onComplete  se llama al terminar la carga
+   * @param {function} load        (onProgress) => Promise: carga real de recursos.
+   *                               La barra muestra su progreso y la pantalla no
+   *                               termina hasta que la promesa se resuelve.
+   */
+  constructor(app, onComplete, load = null) {
     this.app        = app;
     this.onComplete = onComplete;
-    this._progress  = 0;
+    this._progress  = 0;      // progreso mostrado en la barra (se acerca suave al real)
+    this._target    = 0;      // progreso real de la carga
+    this._loaded    = false;
+    this._failed    = false;
     this._timer     = 0;
     this._completing = false;
 
@@ -19,6 +28,24 @@ export class LoadingScreen {
 
     this._updateFn = (delta) => this._update(delta);
     app.ticker.add(this._updateFn);
+
+    const loading = load ? load(p => { this._target = Math.max(this._target, p); }) : Promise.resolve();
+    loading
+      .then(() => { this._target = 1; this._loaded = true; })
+      .catch(err => this._showError(err));
+  }
+
+  getProgress() { return this._progress; }
+
+  _showError(err) {
+    console.error('[LoadingScreen]', err);
+    this._failed           = true;
+    this._subText.text     = 'LOADING ERROR — CLICK TO RELOAD';
+    this._subText.style.fill = 0xFF5555;
+    this._subText.alpha    = 1;
+    this.container.eventMode = 'static';
+    this.container.cursor    = 'pointer';
+    this.container.once('pointerdown', () => location.reload());
   }
 
   _buildBackground() {
@@ -148,8 +175,11 @@ export class LoadingScreen {
     const scale = 1 + Math.sin(this._timer * 0.03) * 0.008;
     this._logoText.scale.set(scale);
 
-    // Barra de progreso — 180 frames ~ 3 segundos
-    this._progress    = Math.min(1, this._timer / 180);
+    // Barra de progreso: avanza suave hacia el progreso real, sin retroceder nunca
+    if (this._progress < this._target) {
+      const step = Math.max(0.006, (this._target - this._progress) * 0.12) * delta;
+      this._progress = Math.min(this._target, this._progress + step);
+    }
     this._bar.clear();
     this._bar.beginFill(0xFFD700);
     this._bar.drawRoundedRect(
@@ -169,7 +199,7 @@ export class LoadingScreen {
     }
 
     // Al llegar al 100%
-    if (this._progress >= 1 && !this._completing) {
+    if (this._loaded && this._progress >= 1 && !this._completing) {
       this._completing   = true;
       this._subText.text = 'READY';
       setTimeout(() => this._fadeOut(), 600);

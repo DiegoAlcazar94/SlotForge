@@ -155,7 +155,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] Coin counter animation on big wins
 - [x] Background music with mute toggles
 - [x] Frame-rate independent reel and win animations (120 Hz displays)
-- [ ] Real asset-loading progress on the loading screen
+- [x] Real asset-loading progress on the loading screen
 - [x] Smooth reel stop (ease-out instead of snapping)
 - [ ] Mobile portrait layout optimization
 
