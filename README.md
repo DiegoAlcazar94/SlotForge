@@ -15,19 +15,32 @@ designed to replicate the core mechanics and visual standards of real-world iGam
 
 SlotForge was built as a technical portfolio piece to demonstrate knowledge of
 iGaming development fundamentals: reel mechanics, weighted RNG, payline evaluation,
-win animations, and synthetic audio feedback — all running inside a single HTML5 canvas.
+a tuned paytable (~96% RTP), bonus features, win celebrations and synthetic audio —
+all running inside a single HTML5 canvas, with no build step.
 
 ---
 
 ## Features
 
-- 5 reels × 3 rows with smooth scroll animation
-- Weighted RNG symbol pool simulating real paytable distribution
-- 9 active paylines with dynamic win detection
-- Payline highlight overlay with pulsing win animations
-- Synthetic sound effects via Web Audio API (no external audio files)
-- Balance and bet system with +/- controls
-- Responsive scaling for any screen size or touch terminal
+**Gameplay**
+- 5 reels × 3 rows, 9 paylines, weighted RNG symbol pool
+- Wild (substitutes on lines), Scatter (pays anywhere) and Bonus symbols
+- Free Spins: 3+ Bonus symbols award 10 free spins with a 2× multiplier
+- Big / Mega / Super Win celebration screens with coin counter (click to skip)
+- Autoplay (10 / 25 / 50 / 100 spins), stops on bonus or when balance runs out
+- Fixed bet ladder (1 – 500) with balance checks
+- Paytable tuned to ~96% RTP, verified with a Monte Carlo simulator
+
+**Presentation**
+- Custom dinosaur-themed sprite artwork, animated characters on wins
+- Payline highlights, pulsing symbols and particle effects
+- Synthetic music and sound effects via the Web Audio API (no audio files),
+  with MUSIC / SOUND toggles remembered between visits
+- Loading and start screens; responsive scaling for any screen or touch terminal
+
+**Developer tools**
+- Debug mode to force spin outcomes (`?debug`, see below)
+- RTP simulator that runs the real game modules in Node
 
 ---
 
@@ -43,16 +56,24 @@ win animations, and synthetic audio feedback — all running inside a single HTM
 ## Project Structure
 ```
 SlotForge/
-├── index.html          # Entry point
+├── index.html               # Entry point (loads PixiJS from CDN)
 ├── src/
-│   ├── main.js         # App init, UI, game loop
-│   ├── Reel.js         # Reel rendering and spin animation
-│   ├── SymbolMap.js    # Symbol definitions and weighted RNG
-│   ├── WinChecker.js   # Payline evaluation and paytable
-│   ├── WinAnimator.js  # Win highlight and pulse animations
-│   └── ScaleManager.js # Responsive scaling for touch screens
-└── assets/
-    └── symbols/        # (reserved for sprite upgrades)
+│   ├── main.js              # App init, UI panel, spin flow, debug mode
+│   ├── Reel.js              # Reel rendering and spin animation
+│   ├── SymbolMap.js         # Symbols, weights, paytable and weighted RNG
+│   ├── WinChecker.js        # Payline, Scatter and Bonus evaluation
+│   ├── WinAnimator.js       # Payline highlights, pulses, particles
+│   ├── BigWinScreen.js      # Big / Mega / Super Win screens
+│   ├── FreeSpinsManager.js  # Free spins intro, HUD and summary
+│   ├── SoundManager.js      # Synthetic SFX and background music (Web Audio)
+│   ├── Credits.js           # Rounding and formatting of credit amounts
+│   ├── LoadingScreen.js     # Loading screen
+│   ├── StartScreen.js       # "Play now" screen
+│   ├── ScaleManager.js      # Responsive scaling
+│   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
+├── tools/
+│   └── rtp-sim.mjs          # Monte Carlo RTP simulator (Node)
+└── docs/screenshots/        # README images
 ```
 
 ---
@@ -65,7 +86,7 @@ No build tools or dependencies required.
 2. Serve locally with any static server:
 ```bash
 # Option A — Python
-python -m http.server 8000
+python3 -m http.server 8000
 
 # Option B — VS Code
 Install the "Live Server" extension and click "Go Live"
@@ -73,11 +94,25 @@ Install the "Live Server" extension and click "Go Live"
 
 3. Open `http://localhost:8000` in your browser
 
+### Debug mode
+
+Open `http://localhost:8000/?debug` and press a key to force the result of the next spin:
+
+| Key | Forced outcome        |
+|-----|-----------------------|
+| `B` | Super Win + Bonus     |
+| `N` | Bonus (free spins)    |
+| `W` | Super Win             |
+
+`window.slotDebug` also exposes `force(matrix)`, `scenario(key)` and `state()`
+for automated testing. Without `?debug` none of this is active.
+
 ---
 
 ## Game Mechanics
 
-**Bet** — the bet is the total stake per spin, split evenly across the 9 paylines.
+**Bet** — the bet is the total stake per spin (1, 2, 5, 10, 20, 50, 100, 200 or 500),
+split evenly across the 9 paylines.
 Line wins pay `payout × (bet / 9)`, left to right, 3+ in a row. Wild substitutes for
 every symbol except Scatter and Bonus.
 
@@ -87,15 +122,19 @@ how often it appears. Lower weight = rarer = higher payout.
 | Symbol        | Weight | x3  | x4   | x5   |
 |---------------|--------|-----|------|------|
 | Wild          | 1      | 500 | 1500 | 5000 |
-| Dino 4        | 3      | 170 | 400  | 1500 |
-| Dino 1        | 4      | 115 | 300  | 1000 |
-| Dino 2 / 3    | 5      | 70  | 200  | 600  |
+| T-Rex         | 3      | 170 | 400  | 1500 |
+| Triceratops   | 4      | 115 | 300  | 1000 |
+| Dilophosaurus / Plesiosaur | 5 | 70 | 200 | 600 |
 | A / K         | 7      | 35  | 100  | 300  |
 | Q / J / 10    | 8      | 24  | 50   | 150  |
 
 **Scatter** (weight 2) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet.
 
-**Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier.
+**Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier
+(about once every 525 spins). Bet and autoplay are locked while they run.
+
+**Win tiers** — a spin paying at least 5× / 15× / 30× the bet shows the
+Big / Mega / Super Win screen.
 
 **Paylines** — 9 predefined paths across the 5×3 grid,
 including horizontal, diagonal, and V-shaped patterns.
@@ -110,10 +149,14 @@ node tools/rtp-sim.mjs 5000000
 
 ## Roadmap
 
-- [ ] Replace text symbols with custom sprite artwork
-- [ ] Add bonus round trigger (scatter symbols)
-- [ ] Implement autoplay mode
-- [ ] Add coin counter animation on win
+- [x] Replace text symbols with custom sprite artwork
+- [x] Add bonus round trigger (free spins)
+- [x] Implement autoplay mode
+- [x] Coin counter animation on big wins
+- [x] Background music with mute toggles
+- [ ] Frame-rate independent reel and win animations (120 Hz displays)
+- [ ] Real asset-loading progress on the loading screen
+- [ ] Smooth reel stop (ease-out instead of snapping)
 - [ ] Mobile portrait layout optimization
 
 ---
