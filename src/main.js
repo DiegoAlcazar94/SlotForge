@@ -577,6 +577,11 @@ if (DEBUG) {
     scenario(key) { forcedResult = SCENARIOS[key]; },
     // Posición vertical de cada símbolo, por carrete (para medir el movimiento)
     reelPositions: () => reels.map(r => r.symbols.map(sym => Math.round(sym.y * 100) / 100)),
+    // Centro real en pantalla (y escala) de un símbolo visible
+    symbolCenter(reel, row) {
+      const sym = reels[reel].getSymbolAt(row), b = sym.getBounds();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width };
+    },
     // Ids de los símbolos visibles: 5 columnas × 3 filas, de arriba abajo
     grid: () => reels.map(r => r.getVisibleSymbols().map(sym => sym.id)),
     // Recursos que mantiene vivos el renderer (para detectar fugas de memoria)
