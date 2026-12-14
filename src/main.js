@@ -93,6 +93,7 @@ let autoSpinsLeft  = 0;
 // Teclas: B = Big Win + Bonus · N = solo Bonus · W = solo Big Win
 const DEBUG = new URLSearchParams(location.search).has('debug');
 let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
+let currentScreen = 'loading';   // 'loading' → 'start' → 'game'
 let resolveCount = 0;      // cuántas veces se ha resuelto una tirada (detecta callbacks duplicados)
 
 const reels = [];
@@ -576,6 +577,8 @@ if (DEBUG) {
   window.slotDebug = {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
+    screen: () => currentScreen,
+    loadingProgress: () => loadingScreen?.getProgress() ?? 1,
     // Posición vertical de cada símbolo, por carrete (para medir el movimiento)
     reelPositions: () => reels.map(r => r.symbols.map(sym => Math.round(sym.y * 100) / 100)),
     // Centro real en pantalla (y escala) de un símbolo visible
@@ -617,8 +620,10 @@ if (DEBUG) {
   console.log('[debug] activo — B: Big Win + Bonus · N: Bonus · W: Big Win');
 }
 
-new LoadingScreen(app, () => {
+const loadingScreen = new LoadingScreen(app, () => {
+  currentScreen = 'start';
   new StartScreen(app, () => {
+    currentScreen = 'game';
     soundManager.startMusic();   // dentro del clic en PLAY NOW: el navegador permite el audio
     console.log('ready');
   });
