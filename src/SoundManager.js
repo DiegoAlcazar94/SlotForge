@@ -5,22 +5,31 @@ export class SoundManager {
     this._ctx          = null;
     this._enabled      = true;
     this._musicEnabled = true;
-    this._musicNodes   = [];
     this._musicPlaying = false;
+    this._musicBus     = null;   // GainNode por el que pasa toda la música
+    this._nextLoopTime = 0;      // instante (reloj de audio) en que empieza la siguiente vuelta
     this._loopTimeout  = null;
   }
 
   setEnabled(value) { this._enabled = value; }
+  isEnabled()       { return this._enabled; }
+  isMusicEnabled()  { return this._musicEnabled; }
+  isMusicPlaying()  { return this._musicPlaying; }
+  getAudioState()   { return this._ctx ? this._ctx.state : 'none'; }
 
   setMusicEnabled(value) {
     this._musicEnabled = value;
     if (!value) this.stopMusic();
-    else if (!this._musicPlaying) this.startMusic();
+    // Solo se arranca si el audio ya se desbloqueó con una pulsación del jugador;
+    // si no, se guarda la preferencia y startMusic() la respetará al empezar.
+    else if (this._ctx && !this._musicPlaying) this.startMusic();
   }
 
   _getContext() {
     if (!this._ctx)
       this._ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // Los navegadores crean el contexto suspendido si no hubo interacción
+    if (this._ctx.state === 'suspended') this._ctx.resume();
     return this._ctx;
   }
 
@@ -167,47 +176,54 @@ export class SoundManager {
 
   startMusic() {
     if (!this._musicEnabled || this._musicPlaying) return;
+    const ctx = this._getContext();
     this._musicPlaying = true;
+    this._musicBus = ctx.createGain();
+    this._musicBus.gain.value = 1;
+    this._musicBus.connect(ctx.destination);
+    this._nextLoopTime = ctx.currentTime + 0.05;
     this._playMusicLoop();
   }
 
   stopMusic() {
     this._musicPlaying = false;
     if (this._loopTimeout) { clearTimeout(this._loopTimeout); this._loopTimeout = null; }
-    for (const node of this._musicNodes) {
-      try {
-        node.gain.gain.setValueAtTime(node.gain.gain.value, this._ctx.currentTime);
-        node.gain.gain.exponentialRampToValueAtTime(0.001, this._ctx.currentTime + 0.5);
-        node.osc.stop(this._ctx.currentTime + 0.5);
-      } catch (e) {}
-    }
-    this._musicNodes = [];
+    if (!this._musicBus) return;
+    // Fundido corto y desconexión del bus: corta también las notas ya programadas
+    const bus = this._musicBus, now = this._ctx.currentTime;
+    this._musicBus = null;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setValueAtTime(bus.gain.value, now);
+    bus.gain.linearRampToValueAtTime(0, now + 0.3);
+    setTimeout(() => bus.disconnect(), 400);
   }
 
   _playMusicLoop() {
     if (!this._musicPlaying) return;
     const ctx      = this._getContext();
-    const now      = ctx.currentTime;
+    const bus      = this._musicBus;
     const loopTime = 4;
+    // Cada vuelta empieza justo donde acabó la anterior (sin huecos ni solapes)
+    const now      = Math.max(this._nextLoopTime, ctx.currentTime + 0.05);
+    this._nextLoopTime = now + loopTime;
 
     const bassNotes = [55, 55, 65.4, 55, 49, 55];
     const stepTime  = loopTime / bassNotes.length;
     bassNotes.forEach((freq, i) => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain); gain.connect(bus);
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now + i * stepTime);
       const t = now + i * stepTime;
+      osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0, t);
       gain.gain.linearRampToValueAtTime(0.06, t + 0.05);
       gain.gain.exponentialRampToValueAtTime(0.001, t + stepTime * 0.8);
       osc.start(t); osc.stop(t + stepTime);
-      this._musicNodes.push({ osc, gain });
     });
 
     [220, 261.6, 329.6, 392, 440].forEach(freq => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain); gain.connect(bus);
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
       const startOffset = Math.random() * (loopTime * 0.8);
@@ -216,7 +232,6 @@ export class SoundManager {
       gain.gain.linearRampToValueAtTime(0.018, t + 0.3);
       gain.gain.exponentialRampToValueAtTime(0.001, t + loopTime - startOffset);
       osc.start(t); osc.stop(now + loopTime);
-      this._musicNodes.push({ osc, gain });
     });
 
     [0, 1, 2, 3].forEach(beat => {
@@ -231,13 +246,12 @@ export class SoundManager {
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.04, now + beat);
       gain.gain.exponentialRampToValueAtTime(0.001, now + beat + 0.05);
-      source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      source.connect(filter); filter.connect(gain); gain.connect(bus);
       source.start(now + beat); source.stop(now + beat + 0.05);
     });
 
-    this._loopTimeout = setTimeout(() => {
-      this._musicNodes = [];
-      this._playMusicLoop();
-    }, (loopTime - 0.1) * 1000);
+    // Se programa la siguiente vuelta medio segundo antes de que acabe esta
+    const msToNext = (this._nextLoopTime - ctx.currentTime - 0.5) * 1000;
+    this._loopTimeout = setTimeout(() => this._playMusicLoop(), Math.max(0, msToNext));
   }
 }

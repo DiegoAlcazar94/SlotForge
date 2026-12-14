@@ -316,6 +316,68 @@ autoText.x = SPINS_X;
 autoText.y = PANEL_MID_Y - 15;
 app.stage.addChild(autoText);
 
+// ── 6. BOTONES DE MÚSICA Y SONIDO ─────────────────────────
+// La preferencia se guarda entre visitas. La música arranca al pulsar
+// PLAY NOW (los navegadores solo permiten audio tras una interacción).
+const AUDIO_PREFS_KEY = 'slotforge.audio';
+function _loadAudioPrefs() {
+  try { return { music: true, sound: true, ...JSON.parse(localStorage.getItem(AUDIO_PREFS_KEY)) }; }
+  catch { return { music: true, sound: true }; }
+}
+function _saveAudioPrefs() {
+  try {
+    localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify({
+      music: soundManager.isMusicEnabled(), sound: soundManager.isEnabled(),
+    }));
+  } catch { /* sin localStorage (modo privado): la preferencia dura la sesión */ }
+}
+const audioPrefs = _loadAudioPrefs();
+soundManager.setEnabled(audioPrefs.sound);
+soundManager.setMusicEnabled(audioPrefs.music);   // solo guarda: aún no hay audio desbloqueado
+
+const AUDIO_BTN_X = APP_WIDTH - 144;
+const AUDIO_BTN_W = 96;
+const AUDIO_BTN_H = 30;
+
+function _makeAudioToggle(label, y, isOn, toggle) {
+  const btn       = new PIXI.Container();
+  btn.x           = AUDIO_BTN_X;
+  btn.y           = y;
+  btn.interactive = true;
+  btn.cursor      = 'pointer';
+
+  const bg  = new PIXI.Graphics();
+  const txt = new PIXI.Text('', { fontFamily: 'Arial Black', fontSize: 12, letterSpacing: 1 });
+  txt.anchor.set(0.5);
+  txt.x = AUDIO_BTN_W / 2;
+  txt.y = AUDIO_BTN_H / 2;
+  btn.addChild(bg, txt);
+
+  const render = () => {
+    const on = isOn();
+    bg.clear();
+    bg.beginFill(on ? 0x1e1e3f : 0x15151f);
+    bg.lineStyle(1, on ? 0x5555cc : 0x444455);
+    bg.drawRoundedRect(0, 0, AUDIO_BTN_W, AUDIO_BTN_H, 6);
+    bg.endFill();
+    txt.text       = `${label}: ${on ? 'ON' : 'OFF'}`;
+    txt.style.fill = on ? 0xaaaaff : 0x666677;
+  };
+  btn.on('pointerdown', () => { toggle(); _saveAudioPrefs(); render(); });
+  btn.on('pointerover', () => { bg.tint = 0xaaaaff; });
+  btn.on('pointerout',  () => { bg.tint = 0xFFFFFF; });
+  render();
+  app.stage.addChild(btn);
+  return btn;
+}
+
+const musicToggle = _makeAudioToggle('MUSIC', PANEL_MID_Y - 36,
+  () => soundManager.isMusicEnabled(),
+  () => soundManager.setMusicEnabled(!soundManager.isMusicEnabled()));
+const soundToggle = _makeAudioToggle('SOUND', PANEL_MID_Y + 4,
+  () => soundManager.isEnabled(),
+  () => soundManager.setEnabled(!soundManager.isEnabled()));
+
 // ── CAPA DE PANTALLAS SUPERPUESTAS ────────────────────────
 // Free spins y Big Win se crean antes que el panel inferior, así que quedaban
 // por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
@@ -517,6 +579,10 @@ if (DEBUG) {
       balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins, forced: !!forcedResult,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
+      musicEnabled: soundManager.isMusicEnabled(),
+      musicPlaying: soundManager.isMusicPlaying(),
+      soundEnabled: soundManager.isEnabled(),
+      audioState: soundManager.getAudioState(),
       bigWinAlpha: bigWinScreen.container.alpha,
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
@@ -532,6 +598,7 @@ if (DEBUG) {
 
 new LoadingScreen(app, () => {
   new StartScreen(app, () => {
+    soundManager.startMusic();   // dentro del clic en PLAY NOW: el navegador permite el audio
     console.log('ready');
   });
 });
