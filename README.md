@@ -3,8 +3,11 @@
 A browser-based 5-reel slot machine built with **PixiJS** and vanilla JavaScript —
 designed to replicate the core mechanics and visual standards of real-world iGaming terminals.
 
-![SlotForge Preview](./preview.png)
-![SlotForge Preview](./preview2.png)
+![Base game: 5×3 reels with a winning payline highlighted](docs/screenshots/base-game.jpg)
+
+| Super Win | Free Spins |
+|---|---|
+| ![Super Win celebration screen](docs/screenshots/big-win.jpg) | ![Free spins with the 2× multiplier banner](docs/screenshots/free-spins.jpg) |
 
 ---
 
