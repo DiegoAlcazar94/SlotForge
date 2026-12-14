@@ -1,4 +1,5 @@
 // src/WinAnimator.js
+import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
 
 const HIGHLIGHT_COLOR = 0xFFD700;
 const SCATTER_COLOR   = 0x00ffcc;
@@ -138,7 +139,7 @@ export class WinAnimator {
     for (const t of this._pulseTargets) {
       if (t && !t.destroyed) { t.alpha = 1; t.scale.set(1); }
     }
-    this.overlayContainer.removeChildren();
+    destroyChildren(this.overlayContainer);
     this._pulseTargets = [];
     this._particles    = [];
     this._pulseTimer   = 0;
@@ -153,11 +154,13 @@ export class WinAnimator {
     this.overlayContainer.addChild(flash);
     let alpha = 0.25;
     const fade = () => {
+      // clear() puede haber destruido el destello antes de que acabe el fundido
+      if (flash.destroyed) { this.app.ticker.remove(fade); return; }
       alpha -= 0.015;
       flash.alpha = Math.max(0, alpha);
       if (alpha <= 0) {
         this.app.ticker.remove(fade);
-        if (flash.parent) flash.parent.removeChild(flash);
+        destroyDisplayObject(flash);
       }
     };
     this.app.ticker.add(fade);
@@ -246,7 +249,7 @@ export class WinAnimator {
       p._vy += 0.2; p.x += p._vx; p.y += p._vy;
       p._life -= 0.025; p.alpha = Math.max(0, p._life);
       if (p._life <= 0) {
-        if (p.parent) p.parent.removeChild(p);
+        destroyDisplayObject(p);
         this._particles.splice(i, 1);
       }
     }

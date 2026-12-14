@@ -1,5 +1,6 @@
 // src/BigWinScreen.js
 import { formatCredits } from './Credits.js';
+import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
 
 export const WIN_TIERS = [
   {
@@ -223,7 +224,7 @@ export class BigWinScreen {
       this.container.addChild(p);
 
       const tick = () => {
-        if (!this.container.visible) { this.app.ticker.remove(tick); return; }
+        if (!this.container.visible || p.destroyed) { this.app.ticker.remove(tick); return; }
         const now    = performance.now() / 1000;
         const angle  = p._base.angle + now * p._speed * 0.4;
         const wobble = p._base.r + Math.sin(now * 2 + p._phase) * 14;
@@ -255,7 +256,7 @@ export class BigWinScreen {
       this.container.addChild(p);
 
       const tick = () => {
-        if (!this.container.visible) { this.app.ticker.remove(tick); return; }
+        if (!this.container.visible || p.destroyed) { this.app.ticker.remove(tick); return; }
         p._vy   += 0.18;
         p.x     += p._vx;
         p.y     += p._vy;
@@ -264,7 +265,7 @@ export class BigWinScreen {
         p.alpha  = Math.max(0, p._life);
         if (p._life <= 0) {
           this.app.ticker.remove(tick);
-          if (p.parent) p.parent.removeChild(p);
+          destroyDisplayObject(p);
         }
       };
       this.app.ticker.add(tick);
@@ -289,11 +290,7 @@ export class BigWinScreen {
     this.app.ticker.add(fade);
   }
 
-  // removeChildren() solo los desengancha: hay que destruirlos para liberar
-  // las texturas de los textos y la geometría de los gráficos.
   _destroyChildren() {
-    for (const child of this.container.removeChildren()) {
-      child.destroy({ children: true });
-    }
+    destroyChildren(this.container);
   }
 }

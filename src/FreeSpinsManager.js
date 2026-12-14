@@ -1,5 +1,6 @@
 // src/FreeSpinsManager.js
 import { formatCredits, roundCredits } from './Credits.js';
+import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
 
 export class FreeSpinsManager {
   constructor(app, appWidth, appHeight) {
@@ -170,7 +171,7 @@ export class FreeSpinsManager {
 
   _showIntro(onReady) {
     const W = this.W, H = this.H;
-    this.overlay.removeChildren();
+    destroyChildren(this.overlay);
     this.overlay.visible = true;
     this.overlay.alpha   = 0;
 
@@ -274,7 +275,7 @@ export class FreeSpinsManager {
 
   _showOutro(onComplete) {
     const W = this.W, H = this.H;
-    this.overlay.removeChildren();
+    destroyChildren(this.overlay);
     this.overlay.visible = true;
     this.overlay.alpha   = 0;
 
@@ -356,7 +357,7 @@ export class FreeSpinsManager {
       this.overlay.addChild(p);
 
       const tick = () => {
-        if (!this.overlay.visible) { this.app.ticker.remove(tick); return; }
+        if (!this.overlay.visible || p.destroyed) { this.app.ticker.remove(tick); return; }
         p.x     += p._vx;
         p.y     += p._vy;
         p._vy   += 0.05;
@@ -364,7 +365,7 @@ export class FreeSpinsManager {
         p.alpha  = Math.max(0, p._life);
         if (p._life <= 0) {
           this.app.ticker.remove(tick);
-          if (p.parent) p.parent.removeChild(p);
+          destroyDisplayObject(p);
         }
       };
       this.app.ticker.add(tick);
