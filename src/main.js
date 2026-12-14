@@ -8,7 +8,7 @@ import { ScaleManager } from './ScaleManager.js';
 import { LoadingScreen } from './LoadingScreen.js';
 import { StartScreen } from './StartScreen.js';
 import { FreeSpinsManager } from './FreeSpinsManager.js';
-import { BigWinScreen } from './BigWinScreen.js';
+import { BigWinScreen, WIN_TIERS } from './BigWinScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
@@ -53,6 +53,21 @@ const app = new PIXI.Application({
 document.body.appendChild(app.view);
 
 const scaleManager = new ScaleManager(app, APP_WIDTH, APP_HEIGHT);
+
+// ── PRECARGA DE TEXTURAS ──────────────────────────────────
+// PIXI.Texture.from() empieza a descargar la imagen la primera vez que se pide.
+// Las texturas de botón pulsado, los símbolos y las imágenes de Big Win se
+// pedían por primera vez en mitad del juego: mientras cargaban el sprite usaba
+// una textura vacía de 1×1 px, el botón desaparecía y se perdían clics.
+// Pidiéndolas aquí ya están cargadas cuando acaba la pantalla de carga.
+[
+  'src/Assets/Symbols/Button2.png',
+  'src/Assets/Symbols/ButtonAdd2.png',
+  'src/Assets/Symbols/ButtonLess2.png',
+  'src/Assets/Symbols/ButtonAuto2.png',
+  ...SYMBOLS.map(s => s.path),
+  ...WIN_TIERS.map(t => t.imagePath),
+].forEach(path => PIXI.Texture.from(path));
 
 const background  = PIXI.Sprite.from('src/Assets/Symbols/FondoFinal.png');
 background.width  = APP_WIDTH;
