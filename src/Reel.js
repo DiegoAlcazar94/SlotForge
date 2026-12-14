@@ -46,18 +46,26 @@ export class Reel {
     container.y     = rowIndex * sz;
     container.symbolData = data;
 
+    // Contenido con el origen en el centro de la celda: así el pulso de premio
+    // (WinAnimator) escala el símbolo en su sitio en vez de desde la esquina.
+    const content = new PIXI.Container();
+    content.pivot.set(sz / 2, sz / 2);
+    content.position.set(sz / 2, sz / 2);
+    container.addChild(content);
+    container.content = content;
+
     const glow = new PIXI.Graphics();
     glow.beginFill(0xFFD700, 0.08);
     glow.drawRoundedRect(5, 5, sz - 10, sz - 10, 8);
     glow.endFill();
-    container.addChild(glow);
+    content.addChild(glow);
 
     const sprite  = PIXI.Sprite.from(data.path);
     sprite.width  = sz - 6;
     sprite.height = sz - 6;
     sprite.x      = 3;
     sprite.y      = 3;
-    container.addChild(sprite);
+    content.addChild(sprite);
 
     this.container.addChild(container);
     return container;

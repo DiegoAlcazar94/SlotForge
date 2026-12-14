@@ -137,7 +137,7 @@ export class WinAnimator {
 
   clear() {
     for (const t of this._pulseTargets) {
-      if (t && !t.destroyed) { t.alpha = 1; t.scale.set(1); }
+      if (t && !t.destroyed) { t.alpha = 1; (t.content ?? t).scale.set(1); }
     }
     destroyChildren(this.overlayContainer);
     this._pulseTargets = [];
@@ -243,7 +243,8 @@ export class WinAnimator {
     const alpha = 0.5 + Math.abs(Math.sin(this._pulseTimer)) * 0.5;
     const scale = 1 + Math.sin(this._pulseTimer * 1.2) * 0.05;
     for (const sym of this._pulseTargets) {
-      if (sym && !sym.destroyed) { sym.alpha = alpha; sym.scale.set(scale); }
+      // Se escala el contenido (origen en el centro), no el contenedor posicionado
+      if (sym && !sym.destroyed) { sym.alpha = alpha; (sym.content ?? sym).scale.set(scale); }
     }
     for (let i = this._particles.length - 1; i >= 0; i--) {
       const p = this._particles[i];
