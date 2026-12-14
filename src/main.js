@@ -575,6 +575,10 @@ if (DEBUG) {
   window.slotDebug = {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
+    // Posición vertical de cada símbolo, por carrete (para medir el movimiento)
+    reelPositions: () => reels.map(r => r.symbols.map(sym => Math.round(sym.y * 100) / 100)),
+    // Ids de los símbolos visibles: 5 columnas × 3 filas, de arriba abajo
+    grid: () => reels.map(r => r.getVisibleSymbols().map(sym => sym.id)),
     // Recursos que mantiene vivos el renderer (para detectar fugas de memoria)
     gpu() {
       let objects = 0;
