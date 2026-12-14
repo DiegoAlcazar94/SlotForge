@@ -64,7 +64,10 @@ const winChecker   = new WinChecker();
 const soundManager = new SoundManager();
 let reelsStopped   = 0;
 let balance        = 1000;
-let bet            = 10;
+// Apuestas permitidas (apuesta total por tirada, repartida entre las 9 líneas)
+const BET_STEPS    = [1, 2, 5, 10, 20, 50, 100, 200, 500];
+let betIndex       = BET_STEPS.indexOf(10);
+let bet            = BET_STEPS[betIndex];
 let isSpinning     = false;
 let autoPlaying    = false;
 let autoSpinsLeft  = 0;
@@ -170,7 +173,7 @@ lessContainer.x = BET_CENTER_X - BET_GAP;
 lessContainer.y = PANEL_MID_Y + 10;
 lessContainer.on('pointerdown', () => {
   lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess2.png');
-  if (!isSpinning && !autoPlaying && !inFreeSpins && bet > 1) { bet = Math.max(1, bet - 5); betText.text = `${bet}`; }
+  _changeBet(-1);
 });
 lessContainer.on('pointerup',  () => { lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess.png'); });
 lessContainer.on('pointerout', () => { lessBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonLess.png'); });
@@ -187,7 +190,7 @@ addContainer.x = BET_CENTER_X + BET_GAP;
 addContainer.y = PANEL_MID_Y + 10;
 addContainer.on('pointerdown', () => {
   addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd2.png');
-  if (!isSpinning && !autoPlaying && !inFreeSpins && bet < balance) { bet = Math.min(Math.floor(balance), bet + 5); betText.text = `${bet}`; }
+  _changeBet(+1);
 });
 addContainer.on('pointerup',  () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
 addContainer.on('pointerout', () => { addBtn.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAdd.png'); });
@@ -306,6 +309,18 @@ app.stage.addChild(autoText);
 app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bigWinScreen.container);
 
 // ── LÓGICA ────────────────────────────────────────────────
+
+// Sube o baja un escalón en BET_STEPS. No se puede subir a una apuesta mayor
+// que el saldo; bajar siempre está permitido (para poder seguir jugando).
+function _changeBet(direction) {
+  if (isSpinning || autoPlaying || inFreeSpins) return;
+  const next = betIndex + direction;
+  if (next < 0 || next >= BET_STEPS.length) return;
+  if (direction > 0 && BET_STEPS[next] > balance) return;
+  betIndex     = next;
+  bet          = BET_STEPS[betIndex];
+  betText.text = `${bet}`;
+}
 
 function _onAutoPlay() {
   if (inFreeSpins) return;
