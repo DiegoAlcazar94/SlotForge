@@ -3,8 +3,9 @@ import { getRandomSymbol } from './SymbolMap.js';
 
 // Tiempos expresados en "frames a 60 fps": se multiplican por el delta del
 // ticker (1 a 60 fps, 0.5 a 120 fps), así el giro dura igual en cualquier pantalla.
-const SPIN_DURATION = 180;  // 3 s
+const SPIN_DURATION = 130;  // fase a velocidad constante (~2,2 s); después frena ~0,8 s
 const SPIN_SPEED    = 14;   // px por frame a 60 fps
+const EPS           = 0.01; // tolerancia de coma flotante para "el primer símbolo ha bajado"
 
 export class Reel {
   constructor(app, pool, x, y, symbolSize, height, rows) {
@@ -13,6 +14,7 @@ export class Reel {
     this.rows       = rows;
     this.symbolSize = symbolSize;   // ← ahora usa el valor pasado desde main.js
     this.spinning   = false;
+    this.phase      = 'idle'; // 'spin' (velocidad constante) → 'stop' (frenada) → 'idle'
     this.elapsed    = 0;      // tiempo de giro, en frames a 60 fps
     this.onComplete = null;
     this.forced     = null;   // símbolos forzados para la próxima parada (modo debug)
@@ -65,6 +67,7 @@ export class Reel {
   spin(onComplete = null, forced = null) {
     if (this.spinning) return;
     this.spinning   = true;
+    this.phase      = 'spin';
     this.elapsed    = 0;
     this.onComplete = onComplete;
     this.forced     = forced;
@@ -73,31 +76,64 @@ export class Reel {
   _update(delta) {
     if (!this.spinning) return;
 
-    const sz = this.symbolSize;
-    this.elapsed += delta;
-
-    for (const sym of this.symbols) {
-      sym.y += SPIN_SPEED * delta;
+    if (this.phase === 'spin') {
+      this.elapsed += delta;
+      this._move(SPIN_SPEED * delta);
+      if (this.elapsed >= SPIN_DURATION) this._beginStop();
+      return;
     }
 
-    // while: con un delta grande (pantalla lenta o tirón) puede avanzar más de un símbolo
-    while (this.symbols[0].y > sz) {
-      const newData  = getRandomSymbol(this.pool);
-      const recycled = this.symbols.pop();
-      recycled.destroy({ children: true });
+    // Frenada ease-out cuadrática: arranca a SPIN_SPEED y llega a 0 justo en la cuadrícula
+    this.stopT = Math.min(1, this.stopT + delta / this.stopFrames);
+    const progress = 1 - (1 - this.stopT) ** 2;
+    const target   = this.stopDistance * progress;
+    this._move(target - this.stopMoved);
+    this.stopMoved = target;
 
-      const topY   = this.symbols[0].y - sz;
-      const newSym = this._createSymbol(newData, 0);
-      newSym.y     = topY;
-      this.symbols.unshift(newSym);
-    }
-
-    if (this.elapsed >= SPIN_DURATION) {
+    if (this.stopT >= 1) {
       this.spinning = false;
-      this._snapToGrid();
-      if (this.forced) this._applyForced();
+      this.phase    = 'idle';
+      this.forced   = null;
+      this._snapToGrid();   // corrige solo errores de coma flotante (< EPS)
       if (this.onComplete) this.onComplete();
     }
+  }
+
+  // Al acabar la fase constante se calcula cuánto falta para que la tira quede
+  // alineada después de que entren `rows` símbolos nuevos. Esos símbolos son
+  // exactamente los que quedarán visibles: si hay resultado forzado, entran ya
+  // con él (se ven llegar, en vez de cambiar de golpe al parar).
+  _beginStop() {
+    this.phase        = 'stop';
+    this.stopDistance = -this.symbols[0].y + this.rows * this.symbolSize;
+    // Con ease-out cuadrático la velocidad inicial es 2·D/T: se elige T para que sea SPIN_SPEED
+    this.stopFrames   = 2 * this.stopDistance / SPIN_SPEED;
+    this.stopT        = 0;
+    this.stopMoved    = 0;
+    this.stopEntered  = 0;
+  }
+
+  _move(dy) {
+    for (const sym of this.symbols) sym.y += dy;
+    // En cuanto el primer símbolo baja, entra uno nuevo por arriba (nunca queda hueco).
+    // while: con un delta grande puede avanzar más de un símbolo en un frame.
+    while (this.symbols[0].y > EPS) this._recycle();
+  }
+
+  _recycle() {
+    let data = getRandomSymbol(this.pool);
+    if (this.phase === 'stop') {
+      // 1º en entrar → fila de abajo, 2º → fila central, 3º → fila de arriba
+      this.stopEntered++;
+      const row = this.rows - this.stopEntered;
+      if (this.forced && row >= 0) data = this.forced[row];
+    }
+    const recycled = this.symbols.pop();   // el de abajo ya está fuera de la ventana
+    recycled.destroy({ children: true });
+
+    const newSym = this._createSymbol(data, 0);
+    newSym.y     = this.symbols[0].y - this.symbolSize;
+    this.symbols.unshift(newSym);
   }
 
   _snapToGrid() {
@@ -105,16 +141,6 @@ export class Reel {
     for (let i = 0; i < this.symbols.length; i++) {
       this.symbols[i].y = i * sz;
     }
-  }
-
-  _applyForced() {
-    this.forced.forEach((data, row) => {
-      const old = this.symbols[row];
-      const sym = this._createSymbol(data, row);
-      this.symbols[row] = sym;
-      old.destroy({ children: true });
-    });
-    this.forced = null;
   }
 
   getVisibleSymbols() {
