@@ -575,6 +575,17 @@ if (DEBUG) {
   window.slotDebug = {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
+    // Recursos que mantiene vivos el renderer (para detectar fugas de memoria)
+    gpu() {
+      let objects = 0;
+      const walk = node => { objects++; node.children?.forEach(walk); };
+      walk(app.stage);
+      return {
+        geometries: Object.keys(app.renderer.geometry.managedGeometries).length,
+        textures:   app.renderer.texture.managedTextures.length,
+        objects,
+      };
+    },
     state: () => ({
       balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins, forced: !!forcedResult,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
