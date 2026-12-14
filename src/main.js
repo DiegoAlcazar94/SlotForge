@@ -514,7 +514,7 @@ if (DEBUG) {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
     state: () => ({
-      balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins,
+      balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins, forced: !!forcedResult,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
       bigWinAlpha: bigWinScreen.container.alpha,
