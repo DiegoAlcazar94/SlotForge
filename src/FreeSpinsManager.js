@@ -152,9 +152,9 @@ export class FreeSpinsManager {
 
     // Pulse animation on the HUD
     let t = 0;
-    this.app.ticker.add(() => {
+    this.app.ticker.add((delta) => {
       if (!this.hud.visible) return;
-      t += 0.06;
+      t += 0.06 * delta;
       const pulse = 0.5 + Math.abs(Math.sin(t)) * 0.5;
       leftGlow.alpha  = 0.15 + pulse * 0.25;
       rightGlow.alpha = 0.15 + pulse * 0.25;
@@ -236,8 +236,8 @@ export class FreeSpinsManager {
 
     // Animation loop
     let t = 0;
-    const anim = () => {
-      t += 0.04;
+    const anim = (delta) => {
+      t += 0.04 * delta;
 
       // Fade in overlay
       this.overlay.alpha = Math.min(1, t * 2.5);
@@ -322,8 +322,8 @@ export class FreeSpinsManager {
     this.overlay.addChild(wonText);
 
     let t = 0;
-    const anim = () => {
-      t += 0.04;
+    const anim = (delta) => {
+      t += 0.04 * delta;
       this.overlay.alpha = Math.min(1, t * 3);
       if (t > 0.7) wonText.alpha = Math.min(1, (t - 0.7) * 4);
       glow.alpha = 0.03 + Math.abs(Math.sin(t * 2)) * 0.06;
@@ -356,12 +356,12 @@ export class FreeSpinsManager {
       p._life = Math.random() * 0.5 + 0.5;
       this.overlay.addChild(p);
 
-      const tick = () => {
+      const tick = (delta) => {
         if (!this.overlay.visible || p.destroyed) { this.app.ticker.remove(tick); return; }
-        p.x     += p._vx;
-        p.y     += p._vy;
-        p._vy   += 0.05;
-        p._life -= 0.008;
+        p.x     += p._vx * delta;
+        p.y     += p._vy * delta;
+        p._vy   += 0.05 * delta;
+        p._life -= 0.008 * delta;
         p.alpha  = Math.max(0, p._life);
         if (p._life <= 0) {
           this.app.ticker.remove(tick);
@@ -373,8 +373,8 @@ export class FreeSpinsManager {
   }
 
   _fadeOut(container, onComplete) {
-    const fade = () => {
-      container.alpha -= 0.045;
+    const fade = (delta) => {
+      container.alpha -= 0.045 * delta;
       if (container.alpha <= 0) {
         this.app.ticker.remove(fade);
         container.alpha = 0;

@@ -1,8 +1,10 @@
 // src/Reel.js
 import { getRandomSymbol } from './SymbolMap.js';
 
-const SPIN_DURATION = 180;
-const SPIN_SPEED    = 14;   // era 18 — escalado con el nuevo symbolSize (~83/110 * 18)
+// Tiempos expresados en "frames a 60 fps": se multiplican por el delta del
+// ticker (1 a 60 fps, 0.5 a 120 fps), así el giro dura igual en cualquier pantalla.
+const SPIN_DURATION = 180;  // 3 s
+const SPIN_SPEED    = 14;   // px por frame a 60 fps
 
 export class Reel {
   constructor(app, pool, x, y, symbolSize, height, rows) {
@@ -11,7 +13,7 @@ export class Reel {
     this.rows       = rows;
     this.symbolSize = symbolSize;   // ← ahora usa el valor pasado desde main.js
     this.spinning   = false;
-    this.frameCount = 0;
+    this.elapsed    = 0;      // tiempo de giro, en frames a 60 fps
     this.onComplete = null;
     this.forced     = null;   // símbolos forzados para la próxima parada (modo debug)
 
@@ -33,7 +35,7 @@ export class Reel {
       this.symbols.push(sym);
     }
 
-    app.ticker.add(() => this._update());
+    app.ticker.add((delta) => this._update(delta));
   }
 
   _createSymbol(data, rowIndex) {
@@ -63,22 +65,23 @@ export class Reel {
   spin(onComplete = null, forced = null) {
     if (this.spinning) return;
     this.spinning   = true;
-    this.frameCount = 0;
+    this.elapsed    = 0;
     this.onComplete = onComplete;
     this.forced     = forced;
   }
 
-  _update() {
+  _update(delta) {
     if (!this.spinning) return;
 
     const sz = this.symbolSize;
-    this.frameCount++;
+    this.elapsed += delta;
 
     for (const sym of this.symbols) {
-      sym.y += SPIN_SPEED;
+      sym.y += SPIN_SPEED * delta;
     }
 
-    if (this.symbols[0].y > sz) {
+    // while: con un delta grande (pantalla lenta o tirón) puede avanzar más de un símbolo
+    while (this.symbols[0].y > sz) {
       const newData  = getRandomSymbol(this.pool);
       const recycled = this.symbols.pop();
       recycled.destroy({ children: true });
@@ -89,7 +92,7 @@ export class Reel {
       this.symbols.unshift(newSym);
     }
 
-    if (this.frameCount >= SPIN_DURATION) {
+    if (this.elapsed >= SPIN_DURATION) {
       this.spinning = false;
       this._snapToGrid();
       if (this.forced) this._applyForced();

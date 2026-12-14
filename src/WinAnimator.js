@@ -22,7 +22,7 @@ export class WinAnimator {
     this._pulseTimer   = 0;
     this._pulsing      = false;
 
-    app.ticker.add(() => this._update());
+    app.ticker.add((delta) => this._update(delta));
   }
 
   playWins(wins, reels) {
@@ -116,15 +116,15 @@ export class WinAnimator {
     const scaleX2 = this.girl2.scale.x;
     const scaleY2 = this.girl2.scale.y;
 
-    const anim = () => {
-      t += 0.12;
+    const anim = (delta) => {
+      t += 0.12 * delta;
       const bounce = Math.abs(Math.sin(t)) * 8;
-      const delta  = 1 + Math.abs(Math.sin(t * 1.5)) * 0.02;
+      const grow   = 1 + Math.abs(Math.sin(t * 1.5)) * 0.02;
 
       this.girl1.y = base1Y - bounce;
       this.girl2.y = base2Y - bounce;
-      this.girl1.scale.set(scaleX1 * delta, scaleY1 * delta);
-      this.girl2.scale.set(scaleX2 * delta, scaleY2 * delta);
+      this.girl1.scale.set(scaleX1 * grow, scaleY1 * grow);
+      this.girl2.scale.set(scaleX2 * grow, scaleY2 * grow);
 
       if (t >= Math.PI * 3) {
         this.app.ticker.remove(anim);
@@ -153,10 +153,10 @@ export class WinAnimator {
     flash.endFill();
     this.overlayContainer.addChild(flash);
     let alpha = 0.25;
-    const fade = () => {
+    const fade = (delta) => {
       // clear() puede haber destruido el destello antes de que acabe el fundido
       if (flash.destroyed) { this.app.ticker.remove(fade); return; }
-      alpha -= 0.015;
+      alpha -= 0.015 * delta;
       flash.alpha = Math.max(0, alpha);
       if (alpha <= 0) {
         this.app.ticker.remove(fade);
@@ -236,9 +236,10 @@ export class WinAnimator {
     }
   }
 
-  _update() {
+  // delta = 1 a 60 fps: todas las velocidades están en "por frame a 60 fps"
+  _update(delta) {
     if (!this._pulsing) return;
-    this._pulseTimer += 0.08;
+    this._pulseTimer += 0.08 * delta;
     const alpha = 0.5 + Math.abs(Math.sin(this._pulseTimer)) * 0.5;
     const scale = 1 + Math.sin(this._pulseTimer * 1.2) * 0.05;
     for (const sym of this._pulseTargets) {
@@ -246,8 +247,8 @@ export class WinAnimator {
     }
     for (let i = this._particles.length - 1; i >= 0; i--) {
       const p = this._particles[i];
-      p._vy += 0.2; p.x += p._vx; p.y += p._vy;
-      p._life -= 0.025; p.alpha = Math.max(0, p._life);
+      p._vy += 0.2 * delta; p.x += p._vx * delta; p.y += p._vy * delta;
+      p._life -= 0.025 * delta; p.alpha = Math.max(0, p._life);
       if (p._life <= 0) {
         destroyDisplayObject(p);
         this._particles.splice(i, 1);

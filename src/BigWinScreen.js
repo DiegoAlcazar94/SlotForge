@@ -255,13 +255,13 @@ export class BigWinScreen {
       p._life = 1;
       this.container.addChild(p);
 
-      const tick = () => {
+      const tick = (delta) => {
         if (!this.container.visible || p.destroyed) { this.app.ticker.remove(tick); return; }
-        p._vy   += 0.18;
-        p.x     += p._vx;
-        p.y     += p._vy;
-        p._vx   *= 0.97;
-        p._life -= 0.018;
+        p._vy   += 0.18 * delta;
+        p.x     += p._vx * delta;
+        p.y     += p._vy * delta;
+        p._vx   *= Math.pow(0.97, delta);   // rozamiento equivalente a 0.97 por frame a 60 fps
+        p._life -= 0.018 * delta;
         p.alpha  = Math.max(0, p._life);
         if (p._life <= 0) {
           this.app.ticker.remove(tick);
