@@ -311,12 +311,19 @@ arrowRight.on('pointerdown', () => {
 arrowRight.on('pointerover', () => { arrowRightBg.tint = 0xaaaaff; });
 arrowRight.on('pointerout',  () => { arrowRightBg.tint = 0xFFFFFF; });
 
-// ── AUTO SPINS RESTANTES ──────────────────────────────────
-const autoText = new PIXI.Text('', new PIXI.TextStyle({ fontFamily: 'Arial Black', fontSize: 18, fill: 0xFFFFFF }));
-autoText.anchor.set(0.5, 0.5);
-autoText.x = SPINS_X;
-autoText.y = PANEL_MID_Y - 15;
-app.stage.addChild(autoText);
+// ── ESTADO VISUAL DEL AUTOPLAY ────────────────────────────
+// Un solo número: parado muestra las tiradas elegidas; en marcha, las que
+// quedan (en dorado, con el rótulo SPINS LEFT y las flechas desactivadas).
+function _renderAuto() {
+  spinsLabel.text         = autoPlaying ? 'SPINS LEFT' : 'SPINS';
+  spinCountTxt.text       = `${autoPlaying ? autoSpinsLeft : autoBtnOptions[selectedAuto]}`;
+  spinCountTxt.style.fill = autoPlaying ? 0xFFD700 : 0xFFFFFF;
+  autoBtnSprite.texture   = PIXI.Texture.from(`src/Assets/Symbols/${autoPlaying ? 'ButtonAuto2' : 'ButtonAuto'}.png`);
+  for (const arrow of [arrowLeft, arrowRight]) {
+    arrow.interactive = !autoPlaying;
+    arrow.alpha       = autoPlaying ? 0.35 : 1;
+  }
+}
 
 // ── 6. BOTONES DE MÚSICA Y SONIDO ─────────────────────────
 // La preferencia se guarda entre visitas. La música arranca al pulsar
@@ -401,14 +408,17 @@ function _changeBet(direction) {
   betText.text = `${bet}`;
 }
 
+function _stopAuto() {
+  autoPlaying   = false;
+  autoSpinsLeft = 0;
+  _renderAuto();
+}
+
 function _onAutoPlay() {
   if (inFreeSpins) return;
   if (isSpinning && !autoPlaying) return;
   if (autoPlaying) {
-    autoPlaying   = false;
-    autoSpinsLeft = 0;
-    autoText.text = '';
-    autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
+    _stopAuto();
     return;
   }
   // Sin saldo para la apuesta no se activa: si no, el AUTO quedaba encendido
@@ -416,8 +426,7 @@ function _onAutoPlay() {
   if (balance < bet) return;
   autoSpinsLeft = autoBtnOptions[selectedAuto];
   autoPlaying   = true;
-  autoText.text = `${autoSpinsLeft}`;   // contador visible desde la primera tirada
-  autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto2.png');
+  _renderAuto();
   _onSpin();
 }
 
@@ -536,9 +545,7 @@ function _resolveSpin(total, bonus, afterBigWin) {
   if (bonus) {
     winAnimator.highlightBonuses(bonus.positions);
     soundManager.playBonusTrigger();
-    autoPlaying   = false;
-    autoText.text = '';
-    autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
+    _stopAuto();
     _setFreeSpinsMode(true); // bloquea SPIN, apuesta y AUTO desde ya (también durante la intro)
     setTimeout(() => {
       freeSpinsManager.trigger(() => _onSpin());
@@ -549,12 +556,10 @@ function _resolveSpin(total, bonus, afterBigWin) {
   // ── NORMAL AUTO-PLAY ──────────────────────────────────────
   if (autoPlaying) {
     autoSpinsLeft--;
-    autoText.text = `${autoSpinsLeft}`;
     if (autoSpinsLeft <= 0 || balance < bet) {
-      autoPlaying   = false;
-      autoText.text = '';
-      autoBtnSprite.texture = PIXI.Texture.from('src/Assets/Symbols/ButtonAuto.png');
+      _stopAuto();
     } else {
+      _renderAuto();
       // Si el jugador para el AUTO durante la espera, no se lanza la tirada
       setTimeout(() => { if (autoPlaying) _onSpin(); }, afterBigWin ? 800 : 600);
     }
@@ -600,7 +605,7 @@ if (DEBUG) {
       };
     },
     state: () => ({
-      balance, bet, isSpinning, autoPlaying, autoSpinsLeft, autoText: autoText.text, inFreeSpins, forced: !!forcedResult,
+      balance, bet, isSpinning, autoPlaying, autoSpinsLeft, spinsLabel: spinsLabel.text, spinsText: spinCountTxt.text, inFreeSpins, forced: !!forcedResult,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
       musicEnabled: soundManager.isMusicEnabled(),
