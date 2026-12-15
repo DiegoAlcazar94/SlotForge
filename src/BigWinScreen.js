@@ -29,7 +29,7 @@ export const WIN_TIERS = [
     id:         'big',
     label:      'BIG WIN!',
     imagePath:  'src/Assets/Symbols/BigWin.png',
-    threshold:  12,
+    threshold:  11,
     color:      0xFFD700,
     glow:       0xFFAA00,
     particles:  [0xFFD700, 0xFFAA00, 0xFFFFFF],
