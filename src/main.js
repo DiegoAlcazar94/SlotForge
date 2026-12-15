@@ -323,6 +323,10 @@ function _renderAuto() {
     arrow.interactive = !autoPlaying;
     arrow.alpha       = autoPlaying ? 0.35 : 1;
   }
+  // En free spins no se puede encender, pero sí parar
+  const usable = autoPlaying || !inFreeSpins;
+  autoContainer.interactive = usable;
+  autoContainer.alpha       = usable ? 1 : 0.5;
 }
 
 // ── 6. BOTONES DE MÚSICA Y SONIDO ─────────────────────────
@@ -414,9 +418,26 @@ function _stopAuto() {
   _renderAuto();
 }
 
+// Descuenta la tirada pagada que acaba de terminar; apaga el AUTO si era la
+// última. El saldo se mira al lanzar la siguiente: un bonus puede reponerlo.
+function _countAutoSpin() {
+  if (!autoPlaying) return;
+  autoSpinsLeft--;
+  if (autoSpinsLeft <= 0) _stopAuto();
+  else _renderAuto();
+}
+
+// Lanza la siguiente tirada del AUTO tras una pausa. Si el jugador lo para
+// durante la espera, no se lanza.
+function _scheduleAutoSpin(delay) {
+  if (!autoPlaying) return;
+  if (balance < bet) { _stopAuto(); return; }
+  setTimeout(() => { if (autoPlaying) _onSpin(); }, delay);
+}
+
+// Con el AUTO en marcha, el botón siempre lo para (también en las free spins).
 function _onAutoPlay() {
-  if (inFreeSpins) return;
-  if (isSpinning && !autoPlaying) return;
+  if ((isSpinning || inFreeSpins) && !autoPlaying) return;
   if (autoPlaying) {
     _stopAuto();
     return;
@@ -513,14 +534,16 @@ function _checkWins() {
 }
 
 // Entrada/salida de free spins: los premios usan la apuesta actual, así que
-// SPIN, +/- y AUTO quedan bloqueados y atenuados mientras duran.
+// SPIN y +/- quedan bloqueados y atenuados mientras duran. AUTO también, salvo
+// que ya estuviera en marcha: entonces sigue activo para poder pararlo.
 // (Los handlers de +/- y AUTO también comprueban inFreeSpins como segunda barrera.)
 function _setFreeSpinsMode(active) {
   inFreeSpins = active;
-  for (const btn of [spinContainer, lessContainer, addContainer, autoContainer]) {
+  for (const btn of [spinContainer, lessContainer, addContainer]) {
     btn.interactive = !active;
     btn.alpha       = active ? 0.5 : 1;
   }
+  _renderAuto();
 }
 
 // Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
@@ -533,7 +556,10 @@ function _resolveSpin(total, bonus, afterBigWin) {
       const delay = afterBigWin ? 0 : (total > 0 ? 1400 : 600);
       setTimeout(() => {
         soundManager.playFreeSpinComplete();
-        freeSpinsManager.end(() => _setFreeSpinsMode(false));
+        freeSpinsManager.end(() => {
+          _setFreeSpinsMode(false);
+          _scheduleAutoSpin(800);
+        });
       }, delay);
     } else {
       setTimeout(() => _onSpin(), afterBigWin ? 800 : 1000);
@@ -545,7 +571,7 @@ function _resolveSpin(total, bonus, afterBigWin) {
   if (bonus) {
     winAnimator.highlightBonuses(bonus.positions);
     soundManager.playBonusTrigger();
-    _stopAuto();
+    _countAutoSpin();        // si quedan tiradas, el AUTO sigue al acabar el bonus
     _setFreeSpinsMode(true); // bloquea SPIN, apuesta y AUTO desde ya (también durante la intro)
     setTimeout(() => {
       freeSpinsManager.trigger(() => _onSpin());
@@ -554,16 +580,8 @@ function _resolveSpin(total, bonus, afterBigWin) {
   }
 
   // ── NORMAL AUTO-PLAY ──────────────────────────────────────
-  if (autoPlaying) {
-    autoSpinsLeft--;
-    if (autoSpinsLeft <= 0 || balance < bet) {
-      _stopAuto();
-    } else {
-      _renderAuto();
-      // Si el jugador para el AUTO durante la espera, no se lanza la tirada
-      setTimeout(() => { if (autoPlaying) _onSpin(); }, afterBigWin ? 800 : 600);
-    }
-  }
+  _countAutoSpin();
+  _scheduleAutoSpin(afterBigWin ? 800 : 600);
 }
 
 function _symbolById(id) {

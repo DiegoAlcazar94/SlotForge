@@ -27,7 +27,7 @@ all running inside a single HTML5 canvas, with no build step.
 - Wild (substitutes on lines), Scatter (pays anywhere) and Bonus symbols
 - Free Spins: 3+ Bonus symbols award 10 free spins with a 2× multiplier
 - Big / Mega / Super Win celebration screens with coin counter (click to skip)
-- Autoplay (10 / 25 / 50 / 100 spins), stops on bonus or when balance runs out
+- Autoplay (10 / 25 / 50 / 100 spins), resumes after the bonus, stops when balance runs out
 - Fixed bet ladder (1 – 500) with balance checks
 - Paytable tuned to ~96% RTP, verified with a Monte Carlo simulator
 
@@ -131,7 +131,8 @@ how often it appears. Lower weight = rarer = higher payout.
 **Scatter** (weight 2) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet.
 
 **Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier
-(about once every 525 spins). Bet and autoplay are locked while they run.
+(about once every 525 spins). The bet is locked while they run. Autoplay, if it
+was on, keeps its remaining spins and resumes afterwards; it can be stopped at any time.
 
 **Win tiers** — a spin paying at least 11× / 25× / 50× the bet shows the
 Big / Mega / Super Win screen (one of them about every 65 base-game spins).
