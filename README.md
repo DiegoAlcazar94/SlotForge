@@ -133,8 +133,8 @@ how often it appears. Lower weight = rarer = higher payout.
 **Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier
 (about once every 525 spins). Bet and autoplay are locked while they run.
 
-**Win tiers** — a spin paying at least 5× / 15× / 30× the bet shows the
-Big / Mega / Super Win screen.
+**Win tiers** — a spin paying at least 12× / 25× / 50× the bet shows the
+Big / Mega / Super Win screen (one of them about every 65 base-game spins).
 
 **Paylines** — 9 predefined paths across the 5×3 grid,
 including horizontal, diagonal, and V-shaped patterns.

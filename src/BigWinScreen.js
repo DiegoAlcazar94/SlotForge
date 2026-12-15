@@ -2,12 +2,14 @@
 import { formatCredits } from './Credits.js';
 import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
 
+// threshold = premio mínimo en múltiplos de la apuesta. En el juego base sale una
+// pantalla cada ~65 tiradas (medido con tools/rtp-sim.mjs). De mayor a menor.
 export const WIN_TIERS = [
   {
     id:         'super',
     label:      'SUPER WIN!',
     imagePath:  'src/Assets/Symbols/SuperWin.png',
-    threshold:  30,
+    threshold:  50,
     color:      0xFF2266,
     glow:       0xFF0044,
     particles:  [0xFF2266, 0xFF88AA, 0xFFFFFF],
@@ -17,7 +19,7 @@ export const WIN_TIERS = [
     id:         'mega',
     label:      'MEGA WIN!',
     imagePath:  'src/Assets/Symbols/MegaWin.png',
-    threshold:  15,
+    threshold:  25,
     color:      0xFF6600,
     glow:       0xFF4400,
     particles:  [0xFF6600, 0xFFCC44, 0xFFFFFF],
@@ -27,7 +29,7 @@ export const WIN_TIERS = [
     id:         'big',
     label:      'BIG WIN!',
     imagePath:  'src/Assets/Symbols/BigWin.png',
-    threshold:  5,
+    threshold:  12,
     color:      0xFFD700,
     glow:       0xFFAA00,
     particles:  [0xFFD700, 0xFFAA00, 0xFFFFFF],
