@@ -1,8 +1,11 @@
 // src/StartScreen.js
+import { drawFullScreenRect } from './PixiUtils.js';
 
 export class StartScreen {
-  constructor(app, onComplete) {
+  constructor(app, width, height, onComplete) {
     this.app        = app;
+    this.W          = width;
+    this.H          = height;
     this.onComplete = onComplete;
     this._timer     = 0;
 
@@ -18,29 +21,31 @@ export class StartScreen {
   }
 
   _buildBackground() {
-    const w = this.app.screen.width;
-    const h = this.app.screen.height;
+    const w = this.W;
+    const h = this.H;
 
     const bg = new PIXI.Graphics();
     bg.beginFill(0x0a0a0f);
-    bg.drawRect(0, 0, w, h);
+    drawFullScreenRect(bg, w, h);
     bg.endFill();
     bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.container.addChild(bg);
 
     const grid = new PIXI.Graphics();
     grid.lineStyle(1, 0x1a1a4a, 0.5);
+    // Sobresale por arriba y por abajo para llegar al borde también en vertical
+    const M = 800;
     for (let x = 0; x < w; x += 40) {
-      grid.moveTo(x, 0); grid.lineTo(x, h);
+      grid.moveTo(x, -M); grid.lineTo(x, h + M);
     }
-    for (let y = 0; y < h; y += 40) {
+    for (let y = -M; y < h + M; y += 40) {
       grid.moveTo(0, y); grid.lineTo(w, y);
     }
     this.container.addChild(grid);
   }
 
   _buildLogo() {
-    const cx = this.app.screen.width / 2;
+    const cx = this.W / 2;
 
     this._glow = new PIXI.Graphics();
     this.container.addChild(this._glow);
@@ -73,7 +78,7 @@ export class StartScreen {
   }
 
   _buildPlayButton() {
-    const cx = this.app.screen.width / 2;
+    const cx = this.W / 2;
 
     // Mismo patrón exacto que makeTextButton en main.js
     const btn       = new PIXI.Container();
@@ -116,7 +121,7 @@ export class StartScreen {
     const pulse = 0.15 + Math.abs(Math.sin(this._timer * 0.04)) * 0.2;
     this._glow.clear();
     this._glow.beginFill(0xFF9900, pulse);
-    this._glow.drawEllipse(this.app.screen.width / 2, 220, 240, 50);
+    this._glow.drawEllipse(this.W / 2, 220, 240, 50);
     this._glow.endFill();
   }
 

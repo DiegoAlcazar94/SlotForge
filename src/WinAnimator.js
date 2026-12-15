@@ -1,5 +1,5 @@
 // src/WinAnimator.js
-import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
+import { destroyChildren, destroyDisplayObject, drawFullScreenRect } from './PixiUtils.js';
 
 const HIGHLIGHT_COLOR = 0xFFD700;
 const SCATTER_COLOR   = 0x00ffcc;
@@ -149,7 +149,7 @@ export class WinAnimator {
   _flashScreen() {
     const flash = new PIXI.Graphics();
     flash.beginFill(0xFFD700, 0.25);
-    flash.drawRect(0, 0, this.app.screen.width, this.app.screen.height);
+    drawFullScreenRect(flash, this.app.screen.width, this.app.screen.height);
     flash.endFill();
     this.overlayContainer.addChild(flash);
     let alpha = 0.25;

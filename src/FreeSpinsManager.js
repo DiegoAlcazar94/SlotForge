@@ -1,6 +1,6 @@
 // src/FreeSpinsManager.js
 import { formatCredits, roundCredits } from './Credits.js';
-import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
+import { destroyChildren, destroyDisplayObject, drawFullScreenRect } from './PixiUtils.js';
 
 export class FreeSpinsManager {
   constructor(app, appWidth, appHeight) {
@@ -65,14 +65,8 @@ export class FreeSpinsManager {
   // ── HUD ───────────────────────────────────────────────────
 
   _buildHUD() {
-    const W = this.W;
-
-    // Background strip at top
+    // Background strip at top (drawn in layoutHUD, its width depends on the layout)
     const bg = new PIXI.Graphics();
-    bg.beginFill(0x061a06, 0.92);
-    bg.lineStyle(2, 0x00ff88, 0.6);
-    bg.drawRect(0, 0, W, 54);
-    bg.endFill();
     this.hud.addChild(bg);
 
     // Animated left border glow
@@ -84,7 +78,7 @@ export class FreeSpinsManager {
 
     const rightGlow = new PIXI.Graphics();
     rightGlow.beginFill(0x00ff88, 0.3);
-    rightGlow.drawRect(W - 4, 0, 4, 54);
+    rightGlow.drawRect(-4, 0, 4, 54);
     rightGlow.endFill();
     this.hud.addChild(rightGlow);
 
@@ -100,7 +94,6 @@ export class FreeSpinsManager {
       dropShadowDistance: 3,
     });
     fsLabel.anchor.set(0.5, 0.5);
-    fsLabel.x = W / 2;
     fsLabel.y = 27;
     this.hud.addChild(fsLabel);
 
@@ -135,7 +128,6 @@ export class FreeSpinsManager {
       letterSpacing: 2,
     });
     multLbl.anchor.set(1, 0.5);
-    multLbl.x = W - 30;
     multLbl.y = 14;
     this.hud.addChild(multLbl);
 
@@ -146,9 +138,11 @@ export class FreeSpinsManager {
       fontWeight: 'bold',
     });
     multText.anchor.set(1, 0.5);
-    multText.x = W - 30;
     multText.y = 38;
     this.hud.addChild(multText);
+
+    this._hudParts = { bg, rightGlow, fsLabel, multLbl, multText };
+    this.layoutHUD(this.W);
 
     // Pulse animation on the HUD
     let t = 0;
@@ -159,6 +153,22 @@ export class FreeSpinsManager {
       leftGlow.alpha  = 0.15 + pulse * 0.25;
       rightGlow.alpha = 0.15 + pulse * 0.25;
     });
+  }
+
+  /** Fits the HUD strip to the screen width (in stage units), at the given scale. */
+  layoutHUD(screenWidth, scale = 1) {
+    const W = screenWidth / scale;
+    const { bg, rightGlow, fsLabel, multLbl, multText } = this._hudParts;
+    this.hud.scale.set(scale);
+    bg.clear();
+    bg.beginFill(0x061a06, 0.92);
+    bg.lineStyle(2, 0x00ff88, 0.6);
+    bg.drawRect(0, 0, W, 54);
+    bg.endFill();
+    rightGlow.x = W;
+    fsLabel.x   = W / 2;
+    multLbl.x   = W - 30;
+    multText.x  = W - 30;
   }
 
   _updateCounter() {
@@ -178,7 +188,7 @@ export class FreeSpinsManager {
     // Dark backdrop
     const bg = new PIXI.Graphics();
     bg.beginFill(0x000000, 0.90);
-    bg.drawRect(0, 0, W, H);
+    drawFullScreenRect(bg, W, H);
     bg.endFill();
     bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.overlay.addChild(bg);
@@ -281,7 +291,7 @@ export class FreeSpinsManager {
 
     const bg = new PIXI.Graphics();
     bg.beginFill(0x000000, 0.90);
-    bg.drawRect(0, 0, W, H);
+    drawFullScreenRect(bg, W, H);
     bg.endFill();
     bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.overlay.addChild(bg);

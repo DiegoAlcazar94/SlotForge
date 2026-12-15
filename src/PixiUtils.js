@@ -17,3 +17,13 @@ export function destroyChildren(container) {
     child.destroy({ children: true });
   }
 }
+
+/**
+ * Rectángulo para fondos y destellos a pantalla completa. Se dibuja mucho mayor que
+ * el diseño para que cubra la pantalla en horizontal y en vertical, aunque su
+ * contenedor esté movido o escalado.
+ */
+export function drawFullScreenRect(graphics, width, height) {
+  const M = 1600;
+  return graphics.drawRect(-M, -M, width + 2 * M, height + 2 * M);
+}

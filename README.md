@@ -9,6 +9,8 @@ designed to replicate the core mechanics and visual standards of real-world iGam
 |---|---|
 | ![Super Win celebration screen](docs/screenshots/big-win.jpg) | ![Free spins with the 2× multiplier banner](docs/screenshots/free-spins.jpg) |
 
+<img src="docs/screenshots/portrait.jpg" alt="Portrait layout on a phone: characters on top, reels in the middle, large controls below" width="300">
+
 ---
 
 ## Overview
@@ -36,7 +38,9 @@ all running inside a single HTML5 canvas, with no build step.
 - Payline highlights, pulsing symbols and particle effects
 - Synthetic music and sound effects via the Web Audio API (no audio files),
   with MUSIC / SOUND toggles remembered between visits
-- Loading and start screens; responsive scaling for any screen or touch terminal
+- Loading and start screens
+- Landscape and portrait layouts, switched live when the device rotates,
+  with larger touch targets in portrait
 
 **Developer tools**
 - Debug mode to force spin outcomes (`?debug`, see below)
@@ -69,7 +73,7 @@ SlotForge/
 │   ├── Credits.js           # Rounding and formatting of credit amounts
 │   ├── LoadingScreen.js     # Loading screen
 │   ├── StartScreen.js       # "Play now" screen
-│   ├── ScaleManager.js      # Responsive scaling
+│   ├── ScaleManager.js      # Responsive scaling, landscape / portrait choice
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
 │   └── rtp-sim.mjs          # Monte Carlo RTP simulator (Node)
@@ -161,7 +165,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] Frame-rate independent reel and win animations (120 Hz displays)
 - [x] Real asset-loading progress on the loading screen
 - [x] Smooth reel stop (ease-out instead of snapping)
-- [ ] Mobile portrait layout optimization
+- [x] Mobile portrait layout
 
 ---
 

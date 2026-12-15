@@ -8,7 +8,7 @@ const SPIN_SPEED    = 14;   // px por frame a 60 fps
 const EPS           = 0.01; // tolerancia de coma flotante para "el primer símbolo ha bajado"
 
 export class Reel {
-  constructor(app, pool, x, y, symbolSize, height, rows) {
+  constructor(app, pool, x, y, symbolSize, height, rows, parent = app.stage) {
     this.app        = app;
     this.pool       = pool;
     this.rows       = rows;
@@ -22,14 +22,14 @@ export class Reel {
     this.container   = new PIXI.Container();
     this.container.x = x;
     this.container.y = y;
-    app.stage.addChild(this.container);
+    parent.addChild(this.container);
 
     const mask = new PIXI.Graphics();
     mask.beginFill(0xFFFFFF);
     mask.drawRect(x, y, symbolSize, height);
     mask.endFill();
     this.container.mask = mask;
-    app.stage.addChild(mask);
+    parent.addChild(mask);
 
     this.symbols = [];
     for (let i = 0; i < rows + 1; i++) {

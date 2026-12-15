@@ -50,10 +50,10 @@ const app = new PIXI.Application({
   height: APP_HEIGHT,
   backgroundColor: 0x0a0a0f,
   antialias: true,
+  // En móvil se dibuja a más resolución: si no, los textos salen borrosos
+  resolution: matchMedia('(pointer: coarse)').matches ? Math.min(window.devicePixelRatio || 1, 2) : 1,
 });
 document.body.appendChild(app.view);
-
-const scaleManager = new ScaleManager(app, APP_WIDTH, APP_HEIGHT);
 
 // ── IMÁGENES DEL JUEGO ────────────────────────────────────
 // La pantalla de carga espera a que estén todas (ver AssetLoader.js). Incluye
@@ -96,12 +96,28 @@ let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
 let currentScreen = 'loading';   // 'loading' → 'start' → 'game'
 let resolveCount = 0;      // cuántas veces se ha resuelto una tirada (detecta callbacks duplicados)
 
+// Carretes y marco van juntos: en vertical se mueven y escalan como una pieza
+const machine = new PIXI.Container();
+app.stage.addChild(machine);
+
+// Agrupa elementos ya colocados en un contenedor con origen en (x, y), sin moverlos.
+// La disposición vertical recoloca y escala el grupo entero.
+function _group(items, x, y) {
+  const group = new PIXI.Container();
+  group.pivot.set(x, y);
+  group.position.set(x, y);
+  group.home = { x, y };   // posición en horizontal
+  app.stage.addChild(group);
+  group.addChild(...items);
+  return group;
+}
+
 const reels = [];
 for (let i = 0; i < REEL_COUNT; i++) {
   const reel = new Reel(
     app, weightedPool,
     reelAreaX + i * (SYMBOL_SIZE + reelGap),
-    reelAreaY, SYMBOL_SIZE, SYMBOL_SIZE * ROW_COUNT, ROW_COUNT
+    reelAreaY, SYMBOL_SIZE, SYMBOL_SIZE * ROW_COUNT, ROW_COUNT, machine
   );
   reels.push(reel);
 }
@@ -112,7 +128,7 @@ marco.width  = MARCO_W;
 marco.height = MARCO_H;
 marco.x      = MARCO_X;
 marco.y      = MARCO_Y;
-app.stage.addChild(marco);
+machine.addChild(marco);
 
 // ── GIRL LEFT ─────────────────────────────────────────────
 const girl1  = PIXI.Sprite.from('src/Assets/Symbols/Girl1.png');
@@ -120,7 +136,7 @@ girl1.height = MARCO_H * SCALE_GIRL1;
 girl1.width  = girl1.height * (500 / 800);
 girl1.x      = MARCO_X - girl1.width + 170;
 girl1.y      = MARCO_Y;
-app.stage.addChild(girl1);
+const girl1Box = _group([girl1], girl1.x, girl1.y);
 
 // ── GIRL RIGHT ────────────────────────────────────────────
 const girl2  = PIXI.Sprite.from('src/Assets/Symbols/Girl2.png');
@@ -128,7 +144,7 @@ girl2.height = MARCO_H * SCALE_GIRL2;
 girl2.width  = girl2.height * (500 / 800);
 girl2.x      = MARCO_X + MARCO_W - 190;
 girl2.y      = MARCO_Y;
-app.stage.addChild(girl2);
+const girl2Box = _group([girl2], girl2.x, girl2.y);
 
 const winAnimator      = new WinAnimator(app, reelAreaX, reelAreaY, SYMBOL_SIZE, reelGap, girl1, girl2);
 const freeSpinsManager = new FreeSpinsManager(app, APP_WIDTH, APP_HEIGHT);
@@ -391,12 +407,121 @@ const soundToggle = _makeAudioToggle('SOUND', PANEL_MID_Y + 4,
   () => soundManager.isEnabled(),
   () => soundManager.setEnabled(!soundManager.isEnabled()));
 
+// ── GRUPOS DEL PANEL ──────────────────────────────────────
+const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
+const betGroup     = _group([betLabel, huecoSprite, betText, lessContainer, addContainer], BET_CENTER_X, PANEL_MID_Y);
+const spinGroup    = _group([spinContainer], APP_WIDTH / 2, spinContainer.y + SPIN_BTN_SIZE / 2);
+const autoGroup    = _group([autoContainer], AUTO_X + 53, autoContainer.y + 55);
+const spinsGroup   = _group([spinsLabel, arrowLeft, spinCountTxt, arrowRight], SPINS_X, PANEL_MID_Y);
+const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicToggle.y + AUDIO_BTN_H / 2);
+const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
+
+// Panel de piedra en vertical: se estira por el centro y conserva los bordes
+const bannerPortrait = new PIXI.NineSlicePlane(PIXI.Texture.from('src/Assets/Symbols/BannerInferior.png'), 130, 100, 130, 100);
+bannerPortrait.scale.set(SCALE_BANNER);
+bannerPortrait.visible = false;
+app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
+
 // ── CAPA DE PANTALLAS SUPERPUESTAS ────────────────────────
 // Free spins y Big Win se crean antes que el panel inferior, así que quedaban
 // por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
 app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bigWinScreen.container);
+
+// ── DISPOSICIÓN (HORIZONTAL / VERTICAL) ───────────────────
+// Las coordenadas de arriba son las de la horizontal. En vertical, de arriba
+// abajo: chicas (si caben), máquina a todo el ancho y panel con botones grandes.
+const PORTRAIT = {
+  panelH:       400,
+  machineScale: 0.88,
+  machineTop:   20,    // primera fila con dibujo de Marco.png, ya escalada
+  machineH:     500,   // alto visible del marco, ya escalado
+  topMargin:    84,    // hueco para la barra de free spins
+  girlMaxH:     620,
+  girlFill:     0.78,  // parte de la altura de la imagen con dibujo (el resto es margen)
+  girlMinSpace: 200,   // con menos hueco no se muestran
+  hudScale:     1.35,
+};
+
+let layout = { portrait: false, width: APP_WIDTH, height: APP_HEIGHT };
+let introScreen = null;   // pantalla de carga o de inicio, mientras exista
+
+function _place(group, x, y, scale = 1) {
+  group.position.set(x, y);
+  group.scale.set(scale);
+}
+
+// Las pantallas completas están diseñadas en APP_WIDTH × APP_HEIGHT: se centran
+function _placeScreen(container, portraitScale = 1) {
+  container.pivot.set(APP_WIDTH / 2, APP_HEIGHT / 2);
+  _place(container, layout.width / 2, layout.height / 2, layout.portrait ? portraitScale : 1);
+}
+
+function _applyLayout(next) {
+  layout = next;
+  const { portrait, width: W, height: H } = layout;
+
+  // Fondo: cubre toda la pantalla; en vertical se encuadra el volcán
+  const cover = Math.max(W / APP_WIDTH, H / APP_HEIGHT);
+  background.width  = APP_WIDTH  * cover;
+  background.height = APP_HEIGHT * cover;
+  background.x = portrait ? Math.max(W - background.width, W / 2 - 1130 * cover) : 0;
+
+  bannerInferior.visible = !portrait;
+  bannerPortrait.visible = portrait;
+  // En vertical, zonas táctiles mayores que el dibujo
+  lessContainer.hitArea = portrait ? new PIXI.Rectangle(-46, -36, 74, 72) : null;
+  addContainer.hitArea  = portrait ? new PIXI.Rectangle(-28, -36, 74, 72) : null;
+  for (const arrow of [arrowLeft, arrowRight]) {
+    arrow.hitArea = portrait ? new PIXI.Rectangle(arrow === arrowLeft ? -16 : -2, -14, 50, 58) : null;
+  }
+  for (const toggle of [musicToggle, soundToggle]) {
+    toggle.hitArea = portrait ? new PIXI.Rectangle(-2, -12, AUDIO_BTN_W + 4, AUDIO_BTN_H + 24) : null;
+  }
+
+  if (portrait) {
+    const P        = PORTRAIT;
+    const panelTop = H - P.panelH;
+    const top      = panelTop - P.machineH;                     // borde superior del marco
+    const machineX = W / 2 - (APP_WIDTH / 2) * P.machineScale;
+    const machineY = top - P.machineTop - MARCO_Y * P.machineScale;
+    for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, machineX, machineY, P.machineScale);
+
+    const space = top - P.topMargin;
+    const girlH = Math.min(P.girlMaxH, space / P.girlFill);
+    const girlW = girlH * (500 / 800);
+    const girlY = P.topMargin + (space - girlH) / 2;
+    const girlDX = girlW * 0.45;   // del centro de la pantalla al centro de cada una
+    girl1Box.visible = girl2Box.visible = space >= P.girlMinSpace;
+    _place(girl1Box, W / 2 - girlDX - girlW / 2, girlY, girlH / (MARCO_H * SCALE_GIRL1));
+    _place(girl2Box, W / 2 + girlDX - girlW / 2, girlY, girlH / (MARCO_H * SCALE_GIRL2));
+
+    bannerPortrait.position.set(4, panelTop);
+    bannerPortrait.width  = (W - 8) / SCALE_BANNER;
+    bannerPortrait.height = P.panelH / SCALE_BANNER;
+    _place(balanceGroup, 44,          panelTop + 78,  1.5);
+    _place(musicGroup,   W - 264,     panelTop + 66,  1.4);
+    _place(soundGroup,   W - 114,     panelTop + 66,  1.4);
+    _place(betGroup,     W / 2 - 225, panelTop + 245, 1.1);
+    _place(spinGroup,    W / 2,       panelTop + 250, 1.2);
+    _place(autoGroup,    W / 2 + 235, panelTop + 180, 1.1);
+    _place(spinsGroup,   W / 2 + 235, panelTop + 310, 1.35);
+  } else {
+    for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, 0, 0);
+    girl1Box.visible = girl2Box.visible = true;
+    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup]) {
+      _place(group, group.home.x, group.home.y);
+    }
+  }
+
+  freeSpinsManager.layoutHUD(W, portrait ? PORTRAIT.hudScale : 1);
+  _placeScreen(freeSpinsManager.overlay);
+  _placeScreen(bigWinScreen.container);
+  if (introScreen) _placeScreen(introScreen.container, 1.15);
+}
+
+new ScaleManager(app, APP_WIDTH, APP_HEIGHT, _applyLayout);
 
 // ── LÓGICA ────────────────────────────────────────────────
 
@@ -601,6 +726,16 @@ if (DEBUG) {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
     screen: () => currentScreen,
+    layout: () => layout,
+    // Rectángulos en pantalla (unidades de diseño) de los elementos principales
+    bounds() {
+      const parts = { machine, girl1Box, girl2Box, balanceGroup, betGroup, lessContainer, addContainer, spinContainer, autoContainer,
+        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle };
+      return Object.fromEntries(Object.entries(parts).filter(([, o]) => o.visible).map(([name, o]) => {
+        const b = o.getBounds();
+        return [name, { x: b.x, y: b.y, w: b.width, h: b.height }];
+      }));
+    },
     loadingProgress: () => loadingScreen?.getProgress() ?? 1,
     // Posición vertical de cada símbolo, por carrete (para medir el movimiento)
     reelPositions: () => reels.map(r => r.symbols.map(sym => Math.round(sym.y * 100) / 100)),
@@ -643,11 +778,15 @@ if (DEBUG) {
   console.log('[debug] activo — B: Big Win + Bonus · N: Bonus · W: Big Win');
 }
 
-const loadingScreen = new LoadingScreen(app, () => {
+const loadingScreen = new LoadingScreen(app, APP_WIDTH, APP_HEIGHT, () => {
   currentScreen = 'start';
-  new StartScreen(app, () => {
+  introScreen = new StartScreen(app, APP_WIDTH, APP_HEIGHT, () => {
     currentScreen = 'game';
+    introScreen = null;
     soundManager.startMusic();   // dentro del clic en PLAY NOW: el navegador permite el audio
     console.log('ready');
   });
+  _applyLayout(layout);          // con las texturas ya cargadas (tamaños reales)
 }, onProgress => loadTextures(ASSET_PATHS, onProgress));
+introScreen = loadingScreen;
+_applyLayout(layout);

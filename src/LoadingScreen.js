@@ -1,14 +1,18 @@
 // src/LoadingScreen.js
+import { drawFullScreenRect } from './PixiUtils.js';
 
 export class LoadingScreen {
   /**
+   * @param {number}   width, height  tamaño de diseño (main.js centra el contenedor)
    * @param {function} onComplete  se llama al terminar la carga
    * @param {function} load        (onProgress) => Promise: carga real de recursos.
    *                               La barra muestra su progreso y la pantalla no
    *                               termina hasta que la promesa se resuelve.
    */
-  constructor(app, onComplete, load = null) {
+  constructor(app, width, height, onComplete, load = null) {
     this.app        = app;
+    this.W          = width;
+    this.H          = height;
     this.onComplete = onComplete;
     this._progress  = 0;      // progreso mostrado en la barra (se acerca suave al real)
     this._target    = 0;      // progreso real de la carga
@@ -49,30 +53,32 @@ export class LoadingScreen {
   }
 
   _buildBackground() {
-    const w = this.app.screen.width;
-    const h = this.app.screen.height;
+    const w = this.W;
+    const h = this.H;
 
     const bg = new PIXI.Graphics();
     bg.beginFill(0x0a0a0f);
-    bg.drawRect(0, 0, w, h);
+    drawFullScreenRect(bg, w, h);
     bg.endFill();
     bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.container.addChild(bg);
 
     const grid = new PIXI.Graphics();
     grid.lineStyle(1, 0x1a1a4a, 0.6);
+    // Sobresale por arriba y por abajo para llegar al borde también en vertical
+    const M = 800;
     for (let x = 0; x < w; x += 40) {
-      grid.moveTo(x, 0); grid.lineTo(x, h);
+      grid.moveTo(x, -M); grid.lineTo(x, h + M);
     }
-    for (let y = 0; y < h; y += 40) {
+    for (let y = -M; y < h + M; y += 40) {
       grid.moveTo(0, y); grid.lineTo(w, y);
     }
     this.container.addChild(grid);
   }
 
   _buildLogo() {
-    const cx = this.app.screen.width  / 2;
-    const cy = this.app.screen.height / 2 - 60;
+    const cx = this.W  / 2;
+    const cy = this.H / 2 - 60;
 
     this._glow = new PIXI.Graphics();
     this.container.addChild(this._glow);
@@ -107,8 +113,8 @@ export class LoadingScreen {
   }
 
   _buildProgressBar() {
-    const cx     = this.app.screen.width  / 2;
-    const cy     = this.app.screen.height / 2 + 60;
+    const cx     = this.W  / 2;
+    const cy     = this.H / 2 + 60;
     const width  = 360;
     const height = 6;
 
@@ -144,8 +150,8 @@ export class LoadingScreen {
       p.beginFill(Math.random() > 0.5 ? 0xFFD700 : 0x8844FF, 0.7);
       p.drawCircle(0, 0, Math.random() * 2 + 1);
       p.endFill();
-      p.x      = Math.random() * this.app.screen.width;
-      p.y      = Math.random() * this.app.screen.height;
+      p.x      = Math.random() * this.W;
+      p.y      = Math.random() * this.H;
       p.alpha  = Math.random() * 0.5 + 0.1;
       p._speed = Math.random() * 0.4 + 0.1;
       this.container.addChild(p);
@@ -165,8 +171,8 @@ export class LoadingScreen {
     this._glow.clear();
     this._glow.beginFill(0xFF9900, pulse * 0.15);
     this._glow.drawEllipse(
-      this.app.screen.width  / 2,
-      this.app.screen.height / 2 - 60,
+      this.W  / 2,
+      this.H / 2 - 60,
       260, 60
     );
     this._glow.endFill();
@@ -194,7 +200,7 @@ export class LoadingScreen {
     // Partículas flotantes
     for (const p of this._particles) {
       p.y -= p._speed * delta;
-      if (p.y < -10) p.y = this.app.screen.height + 10;
+      if (p.y < -10) p.y = this.H + 10;
       p.alpha = 0.1 + Math.abs(Math.sin(this._timer * 0.02 + p.x)) * 0.4;
     }
 

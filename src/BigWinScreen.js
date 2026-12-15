@@ -1,6 +1,6 @@
 // src/BigWinScreen.js
 import { formatCredits } from './Credits.js';
-import { destroyChildren, destroyDisplayObject } from './PixiUtils.js';
+import { destroyChildren, destroyDisplayObject, drawFullScreenRect } from './PixiUtils.js';
 
 // threshold = premio mínimo en múltiplos de la apuesta. En el juego base sale una
 // pantalla cada ~65 tiradas (medido con tools/rtp-sim.mjs). De mayor a menor.
@@ -78,7 +78,7 @@ export class BigWinScreen {
     // ── BACKDROP ──────────────────────────────────────────
     const bg = new PIXI.Graphics();
     bg.beginFill(0x000000, 0.88);
-    bg.drawRect(0, 0, W, H);
+    drawFullScreenRect(bg, W, H);
     bg.endFill();
     bg.eventMode = 'static'; // bloquea los clics a los botones del juego que hay debajo
     this.container.addChild(bg);
