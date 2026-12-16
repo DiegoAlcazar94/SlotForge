@@ -2,7 +2,8 @@
 import { drawFullScreenRect } from './PixiUtils.js';
 
 export class StartScreen {
-  constructor(app, width, height, onComplete) {
+  /** @param {PIXI.Container[]} audioToggles  botones de música y sonido (main.js) */
+  constructor(app, width, height, onComplete, audioToggles = []) {
     this.app        = app;
     this.W          = width;
     this.H          = height;
@@ -15,6 +16,7 @@ export class StartScreen {
     this._buildBackground();
     this._buildLogo();
     this._buildPlayButton();
+    this._placeAudioToggles(audioToggles);
 
     this._updateFn = (delta) => this._update(delta);
     app.ticker.add(this._updateFn);
@@ -111,6 +113,19 @@ export class StartScreen {
     });
     btn.on('pointerover', () => { bg.tint = 0xddaa00; });
     btn.on('pointerout',  () => { bg.tint = 0xFFFFFF; });
+  }
+
+  // Debajo de PLAY NOW, para elegir el audio antes de que empiece a sonar
+  _placeAudioToggles(toggles) {
+    const SCALE = 1.5, GAP = 24;
+    const widths = toggles.map(t => t.width * SCALE);
+    let x = (this.W - widths.reduce((a, b) => a + b, 0) - GAP * (toggles.length - 1)) / 2;
+    toggles.forEach((toggle, i) => {
+      toggle.scale.set(SCALE);
+      toggle.position.set(x, 440);
+      x += widths[i] + GAP;
+      this.container.addChild(toggle);
+    });
   }
 
   _update(delta) {

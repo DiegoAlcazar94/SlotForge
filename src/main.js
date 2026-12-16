@@ -10,6 +10,7 @@ import { loadTextures } from './AssetLoader.js';
 import { StartScreen } from './StartScreen.js';
 import { FreeSpinsManager } from './FreeSpinsManager.js';
 import { BigWinScreen, WIN_TIERS } from './BigWinScreen.js';
+import { InfoScreen } from './InfoScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
@@ -343,6 +344,7 @@ function _renderAuto() {
   const usable = autoPlaying || !inFreeSpins;
   autoContainer.interactive = usable;
   autoContainer.alpha       = usable ? 1 : 0.5;
+  _renderInfoBtn();
 }
 
 // ── 6. BOTONES DE MÚSICA Y SONIDO ─────────────────────────
@@ -368,10 +370,12 @@ const AUDIO_BTN_X = APP_WIDTH - 144;
 const AUDIO_BTN_W = 96;
 const AUDIO_BTN_H = 30;
 
-function _makeAudioToggle(label, y, isOn, toggle) {
+// Hay una pareja de botones en la pantalla de entrada y otra en el panel: al
+// pulsar cualquiera se redibujan todos, para que siempre muestren lo mismo.
+const audioToggles = new Set();
+
+function _makeAudioToggle(label, isOn, toggle) {
   const btn       = new PIXI.Container();
-  btn.x           = AUDIO_BTN_X;
-  btn.y           = y;
   btn.interactive = true;
   btn.cursor      = 'pointer';
 
@@ -392,20 +396,63 @@ function _makeAudioToggle(label, y, isOn, toggle) {
     txt.text       = `${label}: ${on ? 'ON' : 'OFF'}`;
     txt.style.fill = on ? 0xaaaaff : 0x666677;
   };
-  btn.on('pointerdown', () => { toggle(); _saveAudioPrefs(); render(); });
+  btn.on('pointerdown', () => {
+    toggle();
+    _saveAudioPrefs();
+    for (const t of audioToggles) t.refresh();
+  });
+  btn.refresh = render;   // no llamarlo 'render': es el método con el que PixiJS lo dibuja
+  audioToggles.add(btn);
+  btn.once('destroyed', () => audioToggles.delete(btn));
   btn.on('pointerover', () => { bg.tint = 0xaaaaff; });
   btn.on('pointerout',  () => { bg.tint = 0xFFFFFF; });
   render();
-  app.stage.addChild(btn);
   return btn;
 }
 
-const musicToggle = _makeAudioToggle('MUSIC', PANEL_MID_Y - 36,
-  () => soundManager.isMusicEnabled(),
-  () => soundManager.setMusicEnabled(!soundManager.isMusicEnabled()));
-const soundToggle = _makeAudioToggle('SOUND', PANEL_MID_Y + 4,
-  () => soundManager.isEnabled(),
+const _makeMusicToggle = () => _makeAudioToggle('MUSIC', () => soundManager.isMusicEnabled(), () => {
+  soundManager.setMusicEnabled(!soundManager.isMusicEnabled());
+  // Si se entró con la música apagada, aún no ha arrancado
+  if (currentScreen === 'game') soundManager.startMusic();
+});
+const _makeSoundToggle = () => _makeAudioToggle('SOUND', () => soundManager.isEnabled(),
   () => soundManager.setEnabled(!soundManager.isEnabled()));
+
+const musicToggle = _makeMusicToggle();
+const soundToggle = _makeSoundToggle();
+musicToggle.position.set(AUDIO_BTN_X, PANEL_MID_Y - 36);
+soundToggle.position.set(AUDIO_BTN_X, PANEL_MID_Y + 4);
+
+// ── 7. BOTÓN DE INFORMACIÓN ───────────────────────────────
+const INFO_X = APP_WIDTH / 2 - 193;   // simétrico al botón AUTO
+const INFO_Y = PANEL_MID_Y + 10;
+
+const infoBtn       = new PIXI.Container();
+infoBtn.interactive = true;
+infoBtn.cursor      = 'pointer';
+infoBtn.position.set(INFO_X, INFO_Y);
+infoBtn.hitArea     = new PIXI.Circle(0, 0, 32);
+const infoBtnBg = new PIXI.Graphics();
+infoBtnBg.beginFill(0x1e1e3f);
+infoBtnBg.lineStyle(2, 0x5555cc);
+infoBtnBg.drawCircle(0, 0, 23);
+infoBtnBg.endFill();
+const infoBtnTxt = new PIXI.Text('i', { fontFamily: 'Georgia', fontSize: 30, fontWeight: 'bold', fontStyle: 'italic', fill: 0xaaaaff });
+infoBtnTxt.anchor.set(0.5);
+infoBtn.addChild(infoBtnBg, infoBtnTxt);
+infoBtn.on('pointerdown', () => { if (_canOpenInfo()) infoScreen.open(); });
+infoBtn.on('pointerover', () => { infoBtnBg.tint = 0xaaaaff; });
+infoBtn.on('pointerout',  () => { infoBtnBg.tint = 0xFFFFFF; });
+
+// Solo con el juego parado: si no, la ventana taparía tiradas y premios
+function _canOpenInfo() {
+  return !isSpinning && !autoPlaying && !inFreeSpins;
+}
+function _renderInfoBtn() {
+  const usable = _canOpenInfo();
+  infoBtn.interactive = usable;
+  infoBtn.alpha       = usable ? 1 : 0.5;
+}
 
 // ── GRUPOS DEL PANEL ──────────────────────────────────────
 const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
@@ -415,6 +462,7 @@ const autoGroup    = _group([autoContainer], AUTO_X + 53, autoContainer.y + 55);
 const spinsGroup   = _group([spinsLabel, arrowLeft, spinCountTxt, arrowRight], SPINS_X, PANEL_MID_Y);
 const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicToggle.y + AUDIO_BTN_H / 2);
 const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
+const infoGroup    = _group([infoBtn], INFO_X, INFO_Y);
 
 // Panel de piedra en vertical: se estira por el centro y conserva los bordes
 const bannerPortrait = new PIXI.NineSlicePlane(PIXI.Texture.from('src/Assets/Symbols/BannerInferior.png'), 130, 100, 130, 100);
@@ -428,6 +476,15 @@ app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
 app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bigWinScreen.container);
+
+const infoScreen = new InfoScreen(app, {
+  reels:       REEL_COUNT,
+  rows:        ROW_COUNT,
+  autoOptions: autoBtnOptions,
+  freeSpins:   freeSpinsManager.spinsTotal,
+  multiplier:  freeSpinsManager.multiplier,
+  getBet:      () => bet,
+});
 
 // ── DISPOSICIÓN (HORIZONTAL / VERTICAL) ───────────────────
 // Las coordenadas de arriba son las de la horizontal. En vertical, de arriba
@@ -503,6 +560,7 @@ function _applyLayout(next) {
     _place(balanceGroup, 44,          panelTop + 78,  1.5);
     _place(musicGroup,   W - 264,     panelTop + 66,  1.4);
     _place(soundGroup,   W - 114,     panelTop + 66,  1.4);
+    _place(infoGroup,    W - 378,     panelTop + 66,  1.25);
     _place(betGroup,     W / 2 - 225, panelTop + 245, 1.1);
     _place(spinGroup,    W / 2,       panelTop + 250, 1.2);
     _place(autoGroup,    W / 2 + 235, panelTop + 180, 1.1);
@@ -510,7 +568,7 @@ function _applyLayout(next) {
   } else {
     for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, 0, 0);
     girl1Box.visible = girl2Box.visible = true;
-    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup]) {
+    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup]) {
       _place(group, group.home.x, group.home.y);
     }
   }
@@ -518,6 +576,7 @@ function _applyLayout(next) {
   freeSpinsManager.layoutHUD(W, portrait ? PORTRAIT.hudScale : 1);
   _placeScreen(freeSpinsManager.overlay);
   _placeScreen(bigWinScreen.container);
+  infoScreen.setLayout(layout);
   if (introScreen) _placeScreen(introScreen.container, 1.15);
 }
 
@@ -582,6 +641,7 @@ function _onSpin() {
 
   winAnimator.clear();
   isSpinning   = true;
+  _renderInfoBtn();
   reelsStopped = 0;
 
   if (!inFreeSpins) {
@@ -629,6 +689,7 @@ function _checkWins() {
   }
 
   isSpinning = false;
+  _renderInfoBtn();
   spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');
 
   total = roundCredits(total);
@@ -730,7 +791,12 @@ if (DEBUG) {
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
     bounds() {
       const parts = { machine, girl1Box, girl2Box, balanceGroup, betGroup, lessContainer, addContainer, spinContainer, autoContainer,
-        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle };
+        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn };
+      if (currentScreen === 'start') {
+        const [startMusic, startSound] = [...audioToggles].slice(-2);
+        Object.assign(parts, { startMusic, startSound });
+      }
+      if (infoScreen.isOpen()) Object.assign(parts, { infoClose: infoScreen.closeBtn, infoPrev: infoScreen.prevBtn, infoNext: infoScreen.nextBtn });
       return Object.fromEntries(Object.entries(parts).filter(([, o]) => o.visible).map(([name, o]) => {
         const b = o.getBounds();
         return [name, { x: b.x, y: b.y, w: b.width, h: b.height }];
@@ -761,6 +827,7 @@ if (DEBUG) {
       balance, bet, isSpinning, autoPlaying, autoSpinsLeft, spinsLabel: spinsLabel.text, spinsText: spinCountTxt.text, inFreeSpins, forced: !!forcedResult,
       freeSpinsLeft: freeSpinsManager.getSpinsLeft(),
       bigWinVisible: bigWinScreen.container.visible,
+      infoPage: infoScreen.isOpen() ? infoScreen.page : null,
       musicEnabled: soundManager.isMusicEnabled(),
       musicPlaying: soundManager.isMusicPlaying(),
       soundEnabled: soundManager.isEnabled(),
@@ -785,7 +852,7 @@ const loadingScreen = new LoadingScreen(app, APP_WIDTH, APP_HEIGHT, () => {
     introScreen = null;
     soundManager.startMusic();   // dentro del clic en PLAY NOW: el navegador permite el audio
     console.log('ready');
-  });
+  }, [_makeMusicToggle(), _makeSoundToggle()]);
   _applyLayout(layout);          // con las texturas ya cargadas (tamaños reales)
 }, onProgress => loadTextures(ASSET_PATHS, onProgress));
 introScreen = loadingScreen;

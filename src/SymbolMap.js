@@ -1,5 +1,8 @@
 // src/SymbolMap.js
 
+// Retorno medido con tools/rtp-sim.mjs; se muestra en la pantalla de información.
+export const RTP_PERCENT = 96;
+
 // Premios de línea en múltiplos de la apuesta por línea (apuesta / 9): conviene que el
 // menor pase de 9, para que todo premio devuelva más de lo apostado.
 // Al tocar pesos o premios, volver a medir el RTP con tools/rtp-sim.mjs.

@@ -38,7 +38,8 @@ all running inside a single HTML5 canvas, with no build step.
 - Payline highlights, pulsing symbols and particle effects
 - Synthetic music and sound effects via the Web Audio API (no audio files),
   with MUSIC / SOUND toggles remembered between visits
-- Loading and start screens
+- Loading and start screens, with music / sound choice before playing
+- In-game info window: rules, special symbols, paytable at the current bet, paylines
 - Landscape and portrait layouts, switched live when the device rotates,
   with larger touch targets in portrait
 
@@ -73,6 +74,7 @@ SlotForge/
 │   ├── Credits.js           # Rounding and formatting of credit amounts
 │   ├── LoadingScreen.js     # Loading screen
 │   ├── StartScreen.js       # "Play now" screen
+│   ├── InfoScreen.js        # Info window (rules, paytable, paylines)
 │   ├── ScaleManager.js      # Responsive scaling, landscape / portrait choice
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
