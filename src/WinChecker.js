@@ -42,7 +42,7 @@ export class WinChecker {
 
   /** Scatter: 3+ en cualquier posición, paga sobre la apuesta total. */
   checkScatter(reelsSymbols, bet = 1) {
-    const positions = this._findAll(reelsSymbols, 'scatter');
+    const positions = this.findAll(reelsSymbols, 'scatter');
     const count = positions.length;
     if (count < 3) return null;
     const scatterSym = reelsSymbols[positions[0].reel][positions[0].row];
@@ -52,12 +52,13 @@ export class WinChecker {
 
   /** Bonus: 3+ en cualquier posición activan las free spins. */
   checkBonus(reelsSymbols) {
-    const positions = this._findAll(reelsSymbols, 'bonus');
+    const positions = this.findAll(reelsSymbols, 'bonus');
     if (positions.length < 3) return null;
     return { count: positions.length, positions };
   }
 
-  _findAll(reelsSymbols, id) {
+  /** Posiciones de todos los símbolos con ese id. */
+  findAll(reelsSymbols, id) {
     const positions = [];
     for (let reel = 0; reel < reelsSymbols.length; reel++) {
       for (let row = 0; row < reelsSymbols[reel].length; row++) {
