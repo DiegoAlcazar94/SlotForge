@@ -10,7 +10,7 @@ export const SYMBOLS = [
   // Especiales
   { id: 'wild',    path: 'src/Assets/Symbols/Wild.png',    weight: 3,  payout: { 3: 100, 4: 500, 5: 5000 } },
   { id: 'scatter', path: 'src/Assets/Symbols/Scatter.png', weight: 1,  payout: { 3: 2,   4: 10,  5: 50   } }, // × apuesta total; 3+ activan free spins
-  { id: 'bonus',   path: 'src/Assets/Symbols/Bonus.png',   weight: 1 },                                     // 3+ activan free spins
+  { id: 'bonus',   path: 'src/Assets/Symbols/Bonus.png',   weight: 2 },                                     // 3+ abren el minijuego (BonusGame.js)
   // Dinosaurios
   { id: '4',       path: 'src/Assets/Symbols/4.png',       weight: 3,  payout: { 3: 90,  4: 250, 5: 1200 } },
   { id: '1',       path: 'src/Assets/Symbols/1.png',       weight: 4,  payout: { 3: 55,  4: 150, 5: 700  } },

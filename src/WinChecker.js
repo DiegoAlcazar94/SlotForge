@@ -50,7 +50,7 @@ export class WinChecker {
     return { count, payout, positions };
   }
 
-  /** Bonus: 3+ en cualquier posición activan las free spins. */
+  /** Bonus: 3+ en cualquier posición abren el minijuego. */
   checkBonus(reelsSymbols) {
     const positions = this.findAll(reelsSymbols, 'bonus');
     if (positions.length < 3) return null;

@@ -10,6 +10,7 @@ import { loadTextures } from './AssetLoader.js';
 import { StartScreen } from './StartScreen.js';
 import { FreeSpinsManager } from './FreeSpinsManager.js';
 import { BigWinScreen, WIN_TIERS } from './BigWinScreen.js';
+import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
@@ -150,7 +151,9 @@ const girl2Box = _group([girl2], girl2.x, girl2.y);
 const winAnimator      = new WinAnimator(app, reelAreaX, reelAreaY, SYMBOL_SIZE, reelGap, girl1, girl2);
 const freeSpinsManager = new FreeSpinsManager(app, APP_WIDTH, APP_HEIGHT);
 const bigWinScreen     = new BigWinScreen(app, APP_WIDTH, APP_HEIGHT);
+const bonusGame        = new BonusGame(app, soundManager);
 let inFreeSpins        = false;
+let inBonusGame        = false;   // desde que salen los 3 Bonus hasta que se cierra el minijuego
 
 // ── BANNER INFERIOR ───────────────────────────────────────
 const bannerInferior = PIXI.Sprite.from('src/Assets/Symbols/BannerInferior.png');
@@ -471,11 +474,11 @@ bannerPortrait.visible = false;
 app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
 
 // ── CAPA DE PANTALLAS SUPERPUESTAS ────────────────────────
-// Free spins y Big Win se crean antes que el panel inferior, así que quedaban
+// Free spins, minijuego y Big Win se crean antes que el panel inferior, así que quedaban
 // por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
-app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bigWinScreen.container);
+app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container);
 
 const infoScreen = new InfoScreen(app, {
   reels:       REEL_COUNT,
@@ -576,6 +579,7 @@ function _applyLayout(next) {
   freeSpinsManager.layoutHUD(W, portrait ? PORTRAIT.hudScale : 1);
   _placeScreen(freeSpinsManager.overlay);
   _placeScreen(bigWinScreen.container);
+  bonusGame.setLayout(layout);
   infoScreen.setLayout(layout);
   if (introScreen) _placeScreen(introScreen.container, 1.15);
 }
@@ -636,7 +640,7 @@ function _onAutoPlay() {
 }
 
 function _onSpin() {
-  if (isSpinning) return;
+  if (isSpinning || inBonusGame) return;
   if (!inFreeSpins && balance < bet) return;
 
   winAnimator.clear();
@@ -670,7 +674,7 @@ function _checkWins() {
   const scatter = winChecker.checkScatter(matrix, bet);
   // Lo que activa la tirada. Las free spins no activan nada.
   const features = {
-    bonus:     !inFreeSpins ? winChecker.checkBonus(matrix) : null,   // 3+ Bonus → free spins
+    bonus:     !inFreeSpins ? winChecker.checkBonus(matrix) : null,   // 3+ Bonus → minijuego
     freeSpins: !inFreeSpins && scatter !== null,                      // 3+ Scatter → free spins
   };
 
@@ -723,9 +727,9 @@ function _checkWins() {
   _resolveSpin(total, features, false);
 }
 
-// ¿Hay un bonus en marcha ?
+// ¿Hay un bonus en marcha (free spins o minijuego)?
 function _inFeature() {
-  return inFreeSpins;
+  return inFreeSpins || inBonusGame;
 }
 
 // Durante los bonus los premios usan la apuesta actual, así que SPIN y +/- quedan
@@ -741,12 +745,24 @@ function _renderFeatureLock() {
   _renderAuto();
 }
 function _setFreeSpinsMode(active) { inFreeSpins = active; _renderFeatureLock(); }
+function _setBonusGameMode(active) { inBonusGame = active; _renderFeatureLock(); }
 
 // Los controles se bloquean al momento, no al acabar la pausa ni la intro.
 function _startFreeSpins() {
   soundManager.playBonusTrigger();
   _setFreeSpinsMode(true);
   setTimeout(() => freeSpinsManager.trigger(() => _onSpin()), 900);
+}
+
+function _startBonusGame(onDone) {
+  soundManager.playBonusTrigger();
+  _setBonusGameMode(true);
+  setTimeout(() => bonusGame.play(bet, won => {
+    balance          = roundCredits(balance + won);
+    balanceText.text = formatCredits(balance);
+    _setBonusGameMode(false);
+    onDone();
+  }), 900);
 }
 
 // Decide qué pasa tras una tirada: siguiente free spin, entrar en un bonus o seguir el autoplay.
@@ -771,9 +787,14 @@ function _resolveSpin(total, features, afterBigWin) {
   }
 
   // ── ENTRADA EN LOS BONUS ──────────────────────────────────
+  // Si salen los dos a la vez, primero el minijuego y después las free spins.
   _countAutoSpin();   // si quedan tiradas, el AUTO sigue al acabar el bonus
-  if (features.bonus) winAnimator.highlightBonuses(features.bonus.positions);
-  if (features.bonus || features.freeSpins) {
+  if (features.bonus) {
+    winAnimator.highlightBonuses(features.bonus.positions);
+    _startBonusGame(() => (features.freeSpins ? _startFreeSpins() : _scheduleAutoSpin(800)));
+    return;
+  }
+  if (features.freeSpins) {
     _startFreeSpins();
     return;
   }
