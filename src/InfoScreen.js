@@ -2,7 +2,7 @@
 import { SYMBOLS, RTP_PERCENT } from './SymbolMap.js';
 import { PAYLINES } from './WinChecker.js';
 import { WIN_TIERS } from './BigWinScreen.js';
-import { BONUS_REELS, BONUS_SPINS } from './BonusGameRules.js';
+import { BONUS_SYMBOLS, BONUS_PAYLINES, BONUS_REELS, BONUS_SPINS } from './BonusGameRules.js';
 import { formatCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
@@ -31,6 +31,7 @@ export class InfoScreen {
       ['SPECIAL SYMBOLS',      this._pageSpecials],
       ['PAYTABLE',             this._pagePaytable],
       ['PAYLINES',             this._pagePaylines],
+      ['BONUS GAME',           this._pageBonusGame],
       ['FREE SPINS & BIG WINS', this._pageFeatures],
     ];
 
@@ -267,6 +268,29 @@ export class InfoScreen {
     });
     const n = Math.ceil(PAYLINES.length / cols);
     return top + n * gridH + (n - 1) * rowGap;
+  }
+
+  _pageBonusGame(c, w, portrait) {
+    const bet = this.game.getBet();
+    let y = this._block(c, 'HOW IT WORKS',
+      `${BONUS_SPINS} spins at no cost on ${BONUS_REELS} reels, with the bet of the spin that opened it. Match ${BONUS_REELS} symbols on any of its ${BONUS_PAYLINES.length} lines: 3 horizontal and 2 diagonal. Wild replaces any dinosaur.`, 0, 0, w) + this.fs;
+    y = this._block(c, 'MULTIPLIER',
+      'It starts at 1×. Every Bonus symbol that lands adds 1, and it stays up until the end of the game.', 0, y, w) + this.fs;
+    const intro = this._text(`Credits for each line at 1× with your current bet of ${bet}`, w / 2, y,
+      { wrap: w, anchor: [0.5, 0], align: 'center' });
+    c.addChild(intro);
+    y += intro.height + 16;
+
+    const list = BONUS_SYMBOLS.filter(s => s.payout), colW = w / list.length, img = portrait ? 100 : 110;
+    list.forEach((sym, i) => {
+      const cx = colW * (i + 0.5);
+      c.addChild(
+        this._image(sym.path, cx, y + img / 2, img),
+        this._text(formatCredits(sym.payout[BONUS_REELS] * bet / BONUS_PAYLINES.length), cx, y + img + 8,
+          { font: BOLD, size: 22, color: 0xffffff, anchor: [0.5, 0] }),
+      );
+    });
+    return y + img + 40;
   }
 
   _pageFeatures(c, w) {
