@@ -2,6 +2,8 @@
 // Reglas del minijuego de bonus (3 carretes), sin nada de PixiJS: las usan tanto
 // la pantalla (BonusGame.js) como el simulador (tools/rtp-sim.mjs).
 import { SYMBOLS, buildWeightedPool } from './SymbolMap.js';
+import { WinChecker } from './WinChecker.js';
+import { roundCredits } from './Credits.js';
 
 export const BONUS_REELS = 3;
 export const BONUS_ROWS  = 3;
@@ -28,3 +30,20 @@ export const BONUS_SYMBOLS = [
 ].map(s => ({ path: SYMBOLS.find(base => base.id === s.id).path, ...s }));
 
 export const bonusPool = buildWeightedPool(BONUS_SYMBOLS);
+
+const checker = new WinChecker(BONUS_PAYLINES);
+
+/**
+ * Resuelve una tirada del minijuego. Los Bonus que caen suben el multiplicador
+ * antes de pagar, así que ya cuentan para los premios de esa misma tirada.
+ * @param {object[][]} matrix      símbolos por carrete, de arriba abajo
+ * @param {number}     multiplier  multiplicador acumulado hasta ahora
+ * @param {number}     bet         apuesta total de la tirada que activó el bonus
+ */
+export function resolveBonusSpin(matrix, multiplier, bet) {
+  const bonuses = checker.findAll(matrix, 'bonus');
+  const wins    = checker.check(matrix, bet);
+  const next    = multiplier + bonuses.length;
+  const total   = roundCredits(wins.reduce((sum, w) => sum + w.payout, 0) * next);
+  return { wins, bonuses, multiplier: next, total };
+}
