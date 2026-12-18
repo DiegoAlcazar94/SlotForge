@@ -3,7 +3,7 @@ import { formatCredits } from './Credits.js';
 import { destroyChildren, destroyDisplayObject, drawFullScreenRect } from './PixiUtils.js';
 
 // threshold = premio mínimo en múltiplos de la apuesta. En el juego base sale una
-// pantalla cada ~65 tiradas (medido con tools/rtp-sim.mjs). De mayor a menor.
+// pantalla cada ~110 tiradas (medido con tools/rtp-sim.mjs). De mayor a menor.
 export const WIN_TIERS = [
   {
     id:         'super',

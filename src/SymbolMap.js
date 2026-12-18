@@ -17,11 +17,11 @@ export const SYMBOLS = [
   { id: '2',       path: 'src/Assets/Symbols/2.png',       weight: 5,  payout: { 3: 25,  4: 75,  5: 300  } },
   { id: '3',       path: 'src/Assets/Symbols/3.png',       weight: 5,  payout: { 3: 25,  4: 75,  5: 300  } },
   // Cartas
-  { id: 'A',       path: 'src/Assets/Symbols/A.png',       weight: 6,  payout: { 3: 15,  4: 40,  5: 150  } },
-  { id: 'K',       path: 'src/Assets/Symbols/K.png',       weight: 6,  payout: { 3: 15,  4: 40,  5: 150  } },
-  { id: 'Q',       path: 'src/Assets/Symbols/Q.png',       weight: 8,  payout: { 3: 12,  4: 20,  5: 75   } },
-  { id: 'J',       path: 'src/Assets/Symbols/J.png',       weight: 8,  payout: { 3: 12,  4: 20,  5: 75   } },
-  { id: '10',      path: 'src/Assets/Symbols/10.png',      weight: 8,  payout: { 3: 12,  4: 20,  5: 75   } },
+  { id: 'A',       path: 'src/Assets/Symbols/A.png',       weight: 6,  payout: { 3: 13,  4: 30,  5: 150  } },
+  { id: 'K',       path: 'src/Assets/Symbols/K.png',       weight: 6,  payout: { 3: 13,  4: 30,  5: 150  } },
+  { id: 'Q',       path: 'src/Assets/Symbols/Q.png',       weight: 8,  payout: { 3: 11,  4: 18,  5: 75   } },
+  { id: 'J',       path: 'src/Assets/Symbols/J.png',       weight: 8,  payout: { 3: 11,  4: 18,  5: 75   } },
+  { id: '10',      path: 'src/Assets/Symbols/10.png',      weight: 8,  payout: { 3: 11,  4: 18,  5: 75   } },
 ];
 
 export function buildWeightedPool(symbols = SYMBOLS) {
