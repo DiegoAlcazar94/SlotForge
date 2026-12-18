@@ -17,15 +17,20 @@ export const PAYLINES = [
 const SPECIAL_IDS = new Set(['scatter', 'bonus']);
 
 export class WinChecker {
+  /** @param {number[][]} paylines  fila de cada carrete, por línea (el minijuego usa las suyas) */
+  constructor(paylines = PAYLINES) {
+    this.paylines = paylines;
+  }
+
   /**
    * Premios de línea. `bet` es la apuesta total de la tirada: se reparte
    * a partes iguales entre las líneas, y cada premio paga payout × apuesta por línea.
    */
   check(reelsSymbols, bet = 1) {
-    const lineBet = bet / PAYLINES.length;
+    const lineBet = bet / this.paylines.length;
     const results = [];
-    for (let lineIndex = 0; lineIndex < PAYLINES.length; lineIndex++) {
-      const line = PAYLINES[lineIndex];
+    for (let lineIndex = 0; lineIndex < this.paylines.length; lineIndex++) {
+      const line = this.paylines[lineIndex];
       const lineSymbols = line.map((rowIndex, reelIndex) => reelsSymbols[reelIndex][rowIndex]);
       const winData = this._evaluateLine(lineSymbols, lineBet);
       if (winData) {
