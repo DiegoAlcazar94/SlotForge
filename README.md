@@ -27,7 +27,8 @@ all running inside a single HTML5 canvas, with no build step.
 **Gameplay**
 - 5 reels × 3 rows, 9 paylines, weighted RNG symbol pool
 - Wild (substitutes on lines), Scatter (pays anywhere) and Bonus symbols
-- Free Spins: 3+ Bonus symbols award 10 free spins with a 2× multiplier
+- Bonus Game: 3+ Bonus symbols open a separate 3-reel game with 8 spins and a growing multiplier
+- Free Spins: 3+ Scatter symbols award 10 free spins with a 2× multiplier
 - Big / Mega / Super Win celebration screens with coin counter (click to skip)
 - Autoplay (10 / 25 / 50 / 100 spins), resumes after the bonus, stops when balance runs out
 - Fixed bet ladder (1 – 500) with balance checks
@@ -70,6 +71,8 @@ SlotForge/
 │   ├── WinAnimator.js       # Payline highlights, pulses, particles
 │   ├── BigWinScreen.js      # Big / Mega / Super Win screens
 │   ├── FreeSpinsManager.js  # Free spins intro, HUD and summary
+│   ├── BonusGameRules.js    # 3-reel bonus game: symbols, paylines, multiplier
+│   ├── BonusGame.js         # 3-reel bonus game screen
 │   ├── SoundManager.js      # Synthetic SFX and background music (Web Audio)
 │   ├── Credits.js           # Rounding and formatting of credit amounts
 │   ├── LoadingScreen.js     # Loading screen
@@ -134,11 +137,18 @@ how often it appears. Lower weight = rarer = higher payout.
 | A / K         | 6      | 15  | 40   | 150  |
 | Q / J / 10    | 8      | 12  | 20   | 75   |
 
-**Scatter** (weight 2) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet.
+**Scatter** (weight 1) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet and trigger
+10 free spins with a 2× multiplier (about once every 525 spins).
 
-**Bonus** (weight 1) — 3+ anywhere trigger 10 free spins with a 2× multiplier
-(about once every 525 spins). The bet is locked while they run. Autoplay, if it
-was on, keeps its remaining spins and resumes afterwards; it can be stopped at any time.
+**Bonus** (weight 2) — 3+ anywhere open the Bonus Game (about once every 77 spins):
+8 free spins on a separate 3×3 machine with 5 paylines (3 horizontal, 2 diagonal).
+Every Bonus symbol that lands adds 1 to the multiplier until the end of the game.
+Lines pay `payout × (bet / 5) × multiplier`: Wild 50, T-Rex 12, Triceratops 6,
+Dilophosaurus / Plesiosaur 3. The average prize is ~12× the bet.
+
+If both trigger on the same spin, the Bonus Game is played first. The bet is locked
+during both features. Autoplay, if it was on, keeps its remaining spins and resumes
+afterwards.
 
 **Win tiers** — a spin paying at least 11× / 25× / 50× the bet shows the
 Big / Mega / Super Win screen (one of them about every 65 base-game spins).
@@ -168,6 +178,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] Real asset-loading progress on the loading screen
 - [x] Smooth reel stop (ease-out instead of snapping)
 - [x] Mobile portrait layout
+- [x] 3-reel Bonus Game
 
 ---
 
