@@ -340,8 +340,8 @@ function _renderAuto() {
     arrow.interactive = !autoPlaying;
     arrow.alpha       = autoPlaying ? 0.35 : 1;
   }
-  // En free spins no se puede encender, pero sí parar
-  const usable = autoPlaying || !inFreeSpins;
+  // En los bonus no se puede encender, pero sí parar
+  const usable = autoPlaying || !_inFeature();
   autoContainer.interactive = usable;
   autoContainer.alpha       = usable ? 1 : 0.5;
   _renderInfoBtn();
@@ -446,7 +446,7 @@ infoBtn.on('pointerout',  () => { infoBtnBg.tint = 0xFFFFFF; });
 
 // Solo con el juego parado: si no, la ventana taparía tiradas y premios
 function _canOpenInfo() {
-  return !isSpinning && !autoPlaying && !inFreeSpins;
+  return !isSpinning && !autoPlaying && !_inFeature();
 }
 function _renderInfoBtn() {
   const usable = _canOpenInfo();
@@ -587,7 +587,7 @@ new ScaleManager(app, APP_WIDTH, APP_HEIGHT, _applyLayout);
 // Sube o baja un escalón en BET_STEPS. No se puede subir a una apuesta mayor
 // que el saldo; bajar siempre está permitido (para poder seguir jugando).
 function _changeBet(direction) {
-  if (isSpinning || autoPlaying || inFreeSpins) return;
+  if (isSpinning || autoPlaying || _inFeature()) return;
   const next = betIndex + direction;
   if (next < 0 || next >= BET_STEPS.length) return;
   if (direction > 0 && BET_STEPS[next] > balance) return;
@@ -619,9 +619,9 @@ function _scheduleAutoSpin(delay) {
   setTimeout(() => { if (autoPlaying) _onSpin(); }, delay);
 }
 
-// Con el AUTO en marcha, el botón siempre lo para (también en las free spins).
+// Con el AUTO en marcha, el botón siempre lo para (también durante los bonus).
 function _onAutoPlay() {
-  if ((isSpinning || inFreeSpins) && !autoPlaying) return;
+  if ((isSpinning || _inFeature()) && !autoPlaying) return;
   if (autoPlaying) {
     _stopAuto();
     return;
@@ -719,18 +719,24 @@ function _checkWins() {
   _resolveSpin(total, bonus, false);
 }
 
-// Entrada/salida de free spins: los premios usan la apuesta actual, así que
-// SPIN y +/- quedan bloqueados y atenuados mientras duran. AUTO también, salvo
-// que ya estuviera en marcha: entonces sigue activo para poder pararlo.
-// (Los handlers de +/- y AUTO también comprueban inFreeSpins como segunda barrera.)
-function _setFreeSpinsMode(active) {
-  inFreeSpins = active;
+// ¿Hay un bonus en marcha ?
+function _inFeature() {
+  return inFreeSpins;
+}
+
+// Durante los bonus los premios usan la apuesta actual, así que SPIN y +/- quedan
+// bloqueados y atenuados. AUTO también, salvo que ya estuviera en marcha: entonces
+// sigue activo para poder pararlo.
+// (Los handlers de +/- y AUTO también comprueban _inFeature() como segunda barrera.)
+function _renderFeatureLock() {
+  const locked = _inFeature();
   for (const btn of [spinContainer, lessContainer, addContainer]) {
-    btn.interactive = !active;
-    btn.alpha       = active ? 0.5 : 1;
+    btn.interactive = !locked;
+    btn.alpha       = locked ? 0.5 : 1;
   }
   _renderAuto();
 }
+function _setFreeSpinsMode(active) { inFreeSpins = active; _renderFeatureLock(); }
 
 // Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
 function _resolveSpin(total, bonus, afterBigWin) {
