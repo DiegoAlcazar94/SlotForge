@@ -24,9 +24,9 @@ export const SYMBOLS = [
   { id: '10',      path: 'src/Assets/Symbols/10.png',      weight: 8,  payout: { 3: 12,  4: 20,  5: 75   } },
 ];
 
-export function buildWeightedPool() {
+export function buildWeightedPool(symbols = SYMBOLS) {
   const pool = [];
-  for (const sym of SYMBOLS) {
+  for (const sym of symbols) {
     for (let i = 0; i < sym.weight; i++) {
       pool.push(sym);
     }
