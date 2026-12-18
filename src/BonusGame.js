@@ -2,8 +2,10 @@
 // Minijuego de bonus: una pantalla propia con 3 carretes que se juega sola. Las
 // reglas están en BonusGameRules.js; aquí solo se dibuja y se encadenan las tiradas.
 import { Reel } from './Reel.js';
-import { BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool } from './BonusGameRules.js';
-import { formatCredits } from './Credits.js';
+import { WinAnimator } from './WinAnimator.js';
+import { BigWinScreen } from './BigWinScreen.js';
+import { BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool, resolveBonusSpin } from './BonusGameRules.js';
+import { formatCredits, roundCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
 // Coordenadas sobre Marco.png a tamaño original (1392 × 768)
@@ -23,8 +25,10 @@ const ORANGE = 0xFF8833;
 const EMBERS = 26;
 
 export class BonusGame {
-  constructor(app) {
+  constructor(app, soundManager) {
     this.app          = app;
+    this.sound        = soundManager;
+    this.active       = false;
     this.spinsLeft    = 0;
     this.multiplier   = 1;
     this.totalWon     = 0;
@@ -42,6 +46,88 @@ export class BonusGame {
 
     this.setLayout({ portrait: false, width: FRAME_W, height: FRAME_H });
     app.ticker.add(delta => this._update(delta));
+  }
+
+  isActive() { return this.active; }
+
+  /**
+   * Juega el bonus completo.
+   * @param {number}   bet     apuesta total de la tirada que lo activó
+   * @param {function} onDone  recibe los créditos ganados, con la pantalla ya cerrada
+   */
+  play(bet, onDone) {
+    this.active     = true;
+    this.bet        = bet;
+    this.onDone     = onDone;
+    this.spinsLeft  = BONUS_SPINS;
+    this.multiplier = 1;
+    this.totalWon   = 0;
+    this._renderTexts();
+
+    this.container.visible = true;
+    this.container.alpha   = 0;
+    this._announce('BONUS GAME!', `${BONUS_SPINS} SPINS ON ${BONUS_REELS} REELS`, 'Every Bonus symbol adds 1 to the multiplier',
+      () => this._spin());
+    this._tween(20, p => { this.container.alpha = p; });
+  }
+
+  // ── TIRADAS ───────────────────────────────────────────────
+
+  _spin() {
+    this.winAnimator.clear();
+    this.spinsLeft--;
+    this._renderTexts();
+
+    let stopped = 0;
+    this.reels.forEach((reel, i) => {
+      setTimeout(() => {
+        this.sound.playReelTick();
+        reel.spin(() => {
+          this.sound.playReelStop();
+          if (++stopped === this.reels.length) this._resolve();
+        });
+      }, i * 150);
+    });
+  }
+
+  _resolve() {
+    const matrix = this.reels.map(reel => reel.getVisibleSymbols());
+    const { wins, bonuses, multiplier, total } = resolveBonusSpin(matrix, this.multiplier, this.bet);
+
+    this.winAnimator.playWins(wins, this.reels);   // también limpia lo anterior
+    if (bonuses.length > 0) {
+      this.winAnimator.highlightBonuses(bonuses);
+      this.multiplier = multiplier;
+      this._bump(this.multText);
+    }
+    if (total > 0) {
+      this.totalWon = roundCredits(this.totalWon + total);
+      this._bump(this.wonText);
+      this.sound.playWin(Math.min(total / this.bet, 30));
+    } else {
+      this.sound.playNoWin();
+    }
+    this._renderTexts();
+
+    const pause = total > 0 || bonuses.length > 0 ? 1500 : 700;
+    setTimeout(() => (this.spinsLeft > 0 ? this._spin() : this._finish()), pause);
+  }
+
+  _finish() {
+    const tier = BigWinScreen.getTier(this.totalWon, this.bet);
+    if      (tier?.id === 'super') this.sound.playSuperWin();
+    else if (tier?.id === 'mega')  this.sound.playMegaWin();
+    else                           this.sound.playFreeSpinComplete();
+
+    this._announce('BONUS COMPLETE!', `YOU WON   ${formatCredits(this.totalWon)}`,
+      `${formatCredits(this.totalWon / this.bet)}× your bet`, () => {
+        this._tween(22, p => { this.container.alpha = 1 - p; }, () => {
+          this.winAnimator.clear();
+          this.container.visible = false;
+          this.active = false;
+          this.onDone(this.totalWon);
+        });
+      });
   }
 
   // ── ESCENA ────────────────────────────────────────────────
@@ -85,6 +171,9 @@ export class BonusGame {
     ));
 
     this.machine.addChild(PIXI.Sprite.from('src/Assets/Symbols/Marco.png'));
+
+    this.winAnimator = new WinAnimator(this.app, REELS_X, REELS_Y, CELL, GAP);
+    this.machine.addChild(this.winAnimator.overlayContainer);
   }
 
   _buildTexts() {
@@ -167,6 +256,10 @@ export class BonusGame {
       onDone();
     };
     this.app.ticker.add(tick);
+  }
+
+  _bump(text) {
+    this._tween(24, p => text.scale.set(1 + Math.sin(p * Math.PI) * 0.35));
   }
 
   /** Rótulo a pantalla completa: aparece, se mantiene ~2 s y se desvanece. */
