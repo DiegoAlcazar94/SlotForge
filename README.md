@@ -9,6 +9,8 @@ designed to replicate the core mechanics and visual standards of real-world iGam
 |---|---|
 | ![Super Win celebration screen](docs/screenshots/big-win.jpg) | ![Free spins with the 2× multiplier banner](docs/screenshots/free-spins.jpg) |
 
+![Bonus Game: 3 reels with a growing multiplier](docs/screenshots/bonus-game.jpg)
+
 <img src="docs/screenshots/portrait.jpg" alt="Portrait layout on a phone: characters on top, reels in the middle, large controls below" width="300">
 
 ---
