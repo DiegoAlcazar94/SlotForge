@@ -2,7 +2,8 @@
 // Minijuego de bonus: una pantalla propia con 3 carretes que se juega sola. Las
 // reglas están en BonusGameRules.js; aquí solo se dibuja y se encadenan las tiradas.
 import { Reel } from './Reel.js';
-import { BONUS_REELS, BONUS_ROWS, bonusPool } from './BonusGameRules.js';
+import { BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool } from './BonusGameRules.js';
+import { formatCredits } from './Credits.js';
 
 // Coordenadas sobre Marco.png a tamaño original (1392 × 768)
 const FRAME_W   = 1392;
@@ -13,12 +14,19 @@ const REELS_W   = BONUS_REELS * CELL + (BONUS_REELS - 1) * GAP;
 const REELS_X   = (FRAME_W - REELS_W) / 2;
 const REELS_Y   = 219;
 const OPENING   = { x: 300, y: 185, w: 795, h: 460 };   // hueco del marco (algo mayor: queda debajo)
+const LEFT_X    = 398;                                  // centro de los huecos a los lados de los carretes
+const RIGHT_X   = FRAME_W - LEFT_X;
 
-const EMBERS  = 26;
+const GOLD   = 0xFFD700;
+const ORANGE = 0xFF8833;
+const EMBERS = 26;
 
 export class BonusGame {
   constructor(app) {
     this.app          = app;
+    this.spinsLeft    = 0;
+    this.multiplier   = 1;
+    this.totalWon     = 0;
 
     this.container = new PIXI.Container();
     this.container.visible = false;
@@ -26,6 +34,7 @@ export class BonusGame {
 
     this._buildBackground();
     this._buildMachine();
+    this._buildTexts();
 
     this.setLayout({ portrait: false, width: FRAME_W, height: FRAME_H });
     app.ticker.add(delta => this._update(delta));
@@ -74,6 +83,37 @@ export class BonusGame {
     this.machine.addChild(PIXI.Sprite.from('src/Assets/Symbols/Marco.png'));
   }
 
+  _buildTexts() {
+    const y = REELS_Y + CELL * BONUS_ROWS / 2;
+    this.machine.addChild(
+      this._text('SPINS\nLEFT', LEFT_X, y - 66, 22, 0xffc9a0),
+      this._text('MULTI-\nPLIER', RIGHT_X, y - 66, 22, 0xffc9a0),
+    );
+    this.spinsText = this._text('', LEFT_X, y + 14, 64, 0xffffff);
+    this.multText  = this._text('', RIGHT_X, y + 14, 64, GOLD);
+    this.machine.addChild(this.spinsText, this.multText);
+
+    this.title   = this._text('BONUS GAME', 0, 0, 64, ORANGE);
+    this.wonText = this._text('', 0, 0, 38, GOLD);
+    this.container.addChild(this.title, this.wonText);
+  }
+
+  _text(str, x, y, size, color) {
+    const txt = new PIXI.Text(str, {
+      fontFamily: 'Arial Black', fontSize: size, fontWeight: 'bold', fill: color, align: 'center',
+      stroke: 0x200800, strokeThickness: Math.max(3, size / 10),
+    });
+    txt.anchor.set(0.5);
+    txt.position.set(x, y);
+    return txt;
+  }
+
+  _renderTexts() {
+    this.spinsText.text = `${this.spinsLeft}`;
+    this.multText.text  = `${this.multiplier}×`;
+    this.wonText.text   = `BONUS WIN   ${formatCredits(this.totalWon)}`;
+  }
+
   /** Coloca la escena; se llama al empezar y al girar la pantalla. */
   setLayout(layout) {
     this.layout = layout;
@@ -89,6 +129,9 @@ export class BonusGame {
     const y     = portrait ? H / 2 : 340;
     this.machine.scale.set(scale);
     this.machine.position.set(W / 2, y);
+    this.title.visible = portrait;                     // en horizontal no cabe: lo dice la entrada
+    this.title.position.set(W / 2, y - FRAME_H / 2 * scale - 80);
+    this.wonText.position.set(W / 2, portrait ? y + FRAME_H / 2 * scale + 70 : H - 37);
   }
 
   // ── ANIMACIONES ───────────────────────────────────────────
