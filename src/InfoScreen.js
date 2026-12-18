@@ -2,6 +2,7 @@
 import { SYMBOLS, RTP_PERCENT } from './SymbolMap.js';
 import { PAYLINES } from './WinChecker.js';
 import { WIN_TIERS } from './BigWinScreen.js';
+import { BONUS_REELS, BONUS_SPINS } from './BonusGameRules.js';
 import { formatCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
@@ -192,8 +193,8 @@ export class InfoScreen {
     const s = symbol('scatter').payout;
     const items = [
       ['wild',    'WILD',    'Replaces any symbol on a line, except Scatter and Bonus. 3 or more Wilds in a row also pay a prize of their own.'],
-      ['scatter', 'SCATTER', `Pays in any position, no line needed: 3, 4 or 5 of them pay ${s[3]}×, ${s[4]}× or ${s[5]}× your total bet.`],
-      ['bonus',   'BONUS',   `3 or more in any position start ${freeSpins} free spins, with every win multiplied by ${multiplier}.`],
+      ['scatter', 'SCATTER', `Pays in any position, no line needed: 3, 4 or 5 of them pay ${s[3]}×, ${s[4]}× or ${s[5]}× your total bet. They also start ${freeSpins} free spins, with every win multiplied by ${multiplier}.`],
+      ['bonus',   'BONUS',   `3 or more in any position open the Bonus Game: ${BONUS_SPINS} spins on ${BONUS_REELS} reels, with a multiplier that keeps growing.`],
     ];
     const size = 130, gap = 30;
     let y = 0;
