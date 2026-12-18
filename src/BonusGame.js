@@ -4,7 +4,7 @@
 import { Reel } from './Reel.js';
 import { WinAnimator } from './WinAnimator.js';
 import { BigWinScreen } from './BigWinScreen.js';
-import { BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool, resolveBonusSpin } from './BonusGameRules.js';
+import { BONUS_SYMBOLS, BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool, resolveBonusSpin } from './BonusGameRules.js';
 import { formatCredits, roundCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
@@ -32,6 +32,7 @@ export class BonusGame {
     this.spinsLeft    = 0;
     this.multiplier   = 1;
     this.totalWon     = 0;
+    this.forcedSpins  = [];   // matrices para las próximas tiradas (modo debug)
 
     this.container = new PIXI.Container();
     this.container.visible = false;
@@ -71,6 +72,12 @@ export class BonusGame {
     this._tween(20, p => { this.container.alpha = p; });
   }
 
+  /** Modo debug: ids de símbolo (3 carretes × 3 filas) de las próximas tiradas. */
+  forceSpins(matrices) {
+    const byId = id => BONUS_SYMBOLS.find(s => s.id === id);   // con los premios del minijuego
+    this.forcedSpins = matrices.map(m => m.map(col => col.map(byId)));
+  }
+
   // ── TIRADAS ───────────────────────────────────────────────
 
   _spin() {
@@ -78,14 +85,15 @@ export class BonusGame {
     this.spinsLeft--;
     this._renderTexts();
 
-    let stopped = 0;
+    const forced = this.forcedSpins.shift() ?? null;
+    let stopped  = 0;
     this.reels.forEach((reel, i) => {
       setTimeout(() => {
         this.sound.playReelTick();
         reel.spin(() => {
           this.sound.playReelStop();
           if (++stopped === this.reels.length) this._resolve();
-        });
+        }, forced?.[i]);
       }, i * 150);
     });
   }

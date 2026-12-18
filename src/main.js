@@ -92,7 +92,7 @@ let autoSpinsLeft  = 0;
 
 // ── MODO DEBUG (?debug en la URL) ─────────────────────────
 // Permite forzar el resultado de la próxima tirada para probar casos raros.
-// Teclas: B = Big Win + Bonus · N = solo Bonus · W = solo Big Win
+// Teclas: B = Big Win + Bonus · N = solo Bonus · F = free spins · M = free spins + Bonus · W = solo Big Win
 const DEBUG = new URLSearchParams(location.search).has('debug');
 let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
 let currentScreen = 'loading';   // 'loading' → 'start' → 'game'
@@ -814,11 +814,15 @@ if (DEBUG) {
   const SCENARIOS = {
     b: [['bonus','4','J'], ['Q','4','10'], ['bonus','4','J'], ['K','4','Q'], ['bonus','4','10']],
     n: [['bonus','A','J'], ['Q','K','10'], ['bonus','Q','J'], ['K','10','Q'], ['bonus','J','10']],
+    f: [['scatter','A','J'], ['Q','K','10'], ['scatter','Q','J'], ['K','10','Q'], ['scatter','J','10']],
+    m: [['scatter','A','bonus'], ['Q','K','10'], ['scatter','Q','bonus'], ['K','10','Q'], ['scatter','J','bonus']],
     w: [['A','4','J'],     ['Q','4','10'], ['K','4','J'],     ['K','4','Q'], ['J','4','10']],
   };
   window.slotDebug = {
     force(matrix) { forcedResult = matrix; },
     scenario(key) { forcedResult = SCENARIOS[key]; },
+    // Próximas tiradas del minijuego: lista de matrices de 3 columnas × 3 ids
+    forceBonusGame(matrices) { bonusGame.forceSpins(matrices); },
     screen: () => currentScreen,
     layout: () => layout,
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
@@ -869,13 +873,18 @@ if (DEBUG) {
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
+      inBonusGame,
+      bonusGameVisible: bonusGame.container.visible,
+      bonusGameSpinsLeft: bonusGame.spinsLeft,
+      bonusGameMultiplier: bonusGame.multiplier,
+      bonusGameWon: bonusGame.totalWon,
     }),
   };
   window.addEventListener('keydown', e => {
     const key = e.key.toLowerCase();
     if (SCENARIOS[key]) { forcedResult = SCENARIOS[key]; console.log(`[debug] próxima tirada forzada: ${key}`); }
   });
-  console.log('[debug] activo — B: Big Win + Bonus · N: Bonus · W: Big Win');
+  console.log('[debug] activo — B: Big Win + Bonus · N: Bonus · F: Free spins · M: Free spins + Bonus · W: Big Win');
 }
 
 const loadingScreen = new LoadingScreen(app, APP_WIDTH, APP_HEIGHT, () => {
