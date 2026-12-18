@@ -668,7 +668,11 @@ function _checkWins() {
   const matrix  = reels.map(reel => reel.getVisibleSymbols());
   const wins    = winChecker.check(matrix, bet);
   const scatter = winChecker.checkScatter(matrix, bet);
-  const bonus   = !inFreeSpins ? winChecker.checkBonus(matrix) : null;
+  // Lo que activa la tirada. Las free spins no activan nada.
+  const features = {
+    bonus:     !inFreeSpins ? winChecker.checkBonus(matrix) : null,   // 3+ Bonus → free spins
+    freeSpins: !inFreeSpins && scatter !== null,                      // 3+ Scatter → free spins
+  };
 
   winAnimator.clear();
 
@@ -709,14 +713,14 @@ function _checkWins() {
       else                          soundManager.playBigWin();
 
       // El flujo (free spins / bonus / autoplay) continúa al cerrar la pantalla
-      bigWinScreen.show(tier, total, () => _resolveSpin(total, bonus, true));
+      bigWinScreen.show(tier, total, () => _resolveSpin(total, features, true));
       return;
     }
   } else {
     soundManager.playNoWin();
   }
 
-  _resolveSpin(total, bonus, false);
+  _resolveSpin(total, features, false);
 }
 
 // ¿Hay un bonus en marcha ?
@@ -738,8 +742,15 @@ function _renderFeatureLock() {
 }
 function _setFreeSpinsMode(active) { inFreeSpins = active; _renderFeatureLock(); }
 
-// Decide qué pasa tras una tirada: siguiente free spin, activar bonus o seguir el autoplay.
-function _resolveSpin(total, bonus, afterBigWin) {
+// Los controles se bloquean al momento, no al acabar la pausa ni la intro.
+function _startFreeSpins() {
+  soundManager.playBonusTrigger();
+  _setFreeSpinsMode(true);
+  setTimeout(() => freeSpinsManager.trigger(() => _onSpin()), 900);
+}
+
+// Decide qué pasa tras una tirada: siguiente free spin, entrar en un bonus o seguir el autoplay.
+function _resolveSpin(total, features, afterBigWin) {
   resolveCount++;
   // ── FREE SPINS FLOW ───────────────────────────────────────
   if (inFreeSpins) {
@@ -759,20 +770,15 @@ function _resolveSpin(total, bonus, afterBigWin) {
     return;
   }
 
-  // ── BONUS TRIGGER ─────────────────────────────────────────
-  if (bonus) {
-    winAnimator.highlightBonuses(bonus.positions);
-    soundManager.playBonusTrigger();
-    _countAutoSpin();        // si quedan tiradas, el AUTO sigue al acabar el bonus
-    _setFreeSpinsMode(true); // bloquea SPIN, apuesta y AUTO desde ya (también durante la intro)
-    setTimeout(() => {
-      freeSpinsManager.trigger(() => _onSpin());
-    }, 900);
+  // ── ENTRADA EN LOS BONUS ──────────────────────────────────
+  _countAutoSpin();   // si quedan tiradas, el AUTO sigue al acabar el bonus
+  if (features.bonus) winAnimator.highlightBonuses(features.bonus.positions);
+  if (features.bonus || features.freeSpins) {
+    _startFreeSpins();
     return;
   }
 
   // ── NORMAL AUTO-PLAY ──────────────────────────────────────
-  _countAutoSpin();
   _scheduleAutoSpin(afterBigWin ? 800 : 600);
 }
 

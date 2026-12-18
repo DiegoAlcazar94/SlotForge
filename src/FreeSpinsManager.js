@@ -30,7 +30,7 @@ export class FreeSpinsManager {
 
   // ── PUBLIC API ────────────────────────────────────────────
 
-  /** Call when 3+ Bonus symbols detected. Shows intro, then calls onReady(). */
+  /** Call when 3+ Scatter symbols detected. Shows intro, then calls onReady(). */
   trigger(onReady) {
     this.active    = true;
     this.spinsLeft = this.spinsTotal;

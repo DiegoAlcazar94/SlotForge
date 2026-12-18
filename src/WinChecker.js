@@ -40,7 +40,7 @@ export class WinChecker {
     return results;
   }
 
-  /** Scatter: 3+ en cualquier posición, paga sobre la apuesta total. */
+  /** Scatter: 3+ en cualquier posición, paga sobre la apuesta total y activa las free spins. */
   checkScatter(reelsSymbols, bet = 1) {
     const positions = this.findAll(reelsSymbols, 'scatter');
     const count = positions.length;
