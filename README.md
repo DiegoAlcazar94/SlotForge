@@ -110,10 +110,12 @@ Open `http://localhost:8000/?debug` and press a key to force the result of the n
 | Key | Forced outcome        |
 |-----|-----------------------|
 | `B` | Super Win + Bonus     |
-| `N` | Bonus (free spins)    |
+| `N` | Bonus Game (3 reels)  |
+| `F` | Free spins            |
+| `M` | Bonus Game + free spins |
 | `W` | Super Win             |
 
-`window.slotDebug` also exposes `force(matrix)`, `scenario(key)` and `state()`
+`window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)` and `state()`
 for automated testing. Without `?debug` none of this is active.
 
 ---
