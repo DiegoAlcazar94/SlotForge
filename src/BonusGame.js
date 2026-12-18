@@ -4,6 +4,7 @@
 import { Reel } from './Reel.js';
 import { BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool } from './BonusGameRules.js';
 import { formatCredits } from './Credits.js';
+import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
 // Coordenadas sobre Marco.png a tamaño original (1392 × 768)
 const FRAME_W   = 1392;
@@ -35,6 +36,9 @@ export class BonusGame {
     this._buildBackground();
     this._buildMachine();
     this._buildTexts();
+
+    this.overlay = new PIXI.Container();   // pantallas de entrada y de resultado
+    this.container.addChild(this.overlay);
 
     this.setLayout({ portrait: false, width: FRAME_W, height: FRAME_H });
     app.ticker.add(delta => this._update(delta));
@@ -132,6 +136,9 @@ export class BonusGame {
     this.title.visible = portrait;                     // en horizontal no cabe: lo dice la entrada
     this.title.position.set(W / 2, y - FRAME_H / 2 * scale - 80);
     this.wonText.position.set(W / 2, portrait ? y + FRAME_H / 2 * scale + 70 : H - 37);
+
+    this.overlay.pivot.set(FRAME_W / 2, FRAME_H / 2);
+    this.overlay.position.set(W / 2, H / 2);
   }
 
   // ── ANIMACIONES ───────────────────────────────────────────
@@ -146,5 +153,47 @@ export class BonusGame {
       ember.alpha  = 0.35 + Math.abs(Math.sin(ember.phase)) * 0.5;
       if (ember.y < -10) ember.position.set(Math.random() * W, H + 10);
     }
+  }
+
+  /** Llama a onStep con el progreso (0..1) durante 'frames' (a 60 fps) y luego a onDone. */
+  _tween(frames, onStep, onDone = () => {}) {
+    let elapsed = 0;
+    const tick = delta => {
+      elapsed += delta;
+      const progress = Math.min(1, elapsed / frames);
+      onStep(progress);
+      if (progress < 1) return;
+      this.app.ticker.remove(tick);
+      onDone();
+    };
+    this.app.ticker.add(tick);
+  }
+
+  /** Rótulo a pantalla completa: aparece, se mantiene ~2 s y se desvanece. */
+  _announce(heading, line1, line2, onDone) {
+    destroyChildren(this.overlay);
+    const bg = new PIXI.Graphics();
+    bg.beginFill(0x0a0200, 0.86);
+    drawFullScreenRect(bg, FRAME_W, FRAME_H);
+    bg.endFill();
+
+    const cx = FRAME_W / 2, cy = FRAME_H / 2;
+    const title = this._text(heading, cx, cy - 70, 56, ORANGE);
+    this.overlay.addChild(bg, title,
+      this._text(line1, cx, cy + 24, 34, GOLD),
+      this._text(line2, cx, cy + 84, 24, 0xffe0c8));
+
+    this.overlay.alpha = 0;
+    this._tween(20, p => {
+      this.overlay.alpha = p;
+      title.scale.set(0.4 + 0.6 * (1 - (1 - p) ** 3));
+    }, () => {
+      this._tween(125, () => {}, () => {
+        this._tween(22, p => { this.overlay.alpha = 1 - p; }, () => {
+          destroyChildren(this.overlay);
+          onDone();
+        });
+      });
+    });
   }
 }
