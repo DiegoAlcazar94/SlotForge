@@ -131,11 +131,11 @@ how often it appears. Lower weight = rarer = higher payout.
 | Symbol        | Weight | x3  | x4   | x5   |
 |---------------|--------|-----|------|------|
 | Wild          | 3      | 100 | 500  | 5000 |
-| T-Rex         | 3      | 90  | 250  | 1200 |
-| Triceratops   | 4      | 55  | 150  | 700  |
-| Dilophosaurus / Plesiosaur | 5 | 30 | 100 | 300 |
-| A / K         | 6      | 15  | 40   | 150  |
-| Q / J / 10    | 8      | 12  | 20   | 75   |
+| T-Rex         | 3      | 75  | 200  | 1200 |
+| Triceratops   | 4      | 42  | 120  | 700  |
+| Dilophosaurus / Plesiosaur | 5 | 25 | 75 | 300 |
+| A / K         | 6      | 13  | 30   | 150  |
+| Q / J / 10    | 8      | 11  | 18   | 75   |
 
 **Scatter** (weight 1) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet and trigger
 10 free spins with a 2× multiplier (about once every 525 spins).
@@ -151,15 +151,15 @@ during both features. Autoplay, if it was on, keeps its remaining spins and resu
 afterwards.
 
 **Win tiers** — a spin paying at least 11× / 25× / 50× the bet shows the
-Big / Mega / Super Win screen (one of them about every 65 base-game spins).
+Big / Mega / Super Win screen (one of them about every 110 base-game spins).
 
 **Paylines** — 9 predefined paths across the 5×3 grid,
 including horizontal, diagonal, and V-shaped patterns.
 
-**Hit rate** — ~24% of base-game spins win, and every win pays more than the bet
-(the smallest is 1.33×).
+**Hit rate** — ~23% of base-game spins win, and every win pays more than the bet
+(the smallest is 1.22×).
 
-**RTP** — ~96% (base game ~92.5% + free spins ~3.5%), measured over 20M simulated spins.
+**RTP** — ~96% (base game ~77.5% + Bonus Game ~15.5% + free spins ~3%), measured over 32M simulated spins.
 Re-run it after changing the paytable with:
 ```bash
 node tools/rtp-sim.mjs 5000000
