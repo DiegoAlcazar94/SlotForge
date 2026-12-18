@@ -296,7 +296,7 @@ export class InfoScreen {
   _pageFeatures(c, w) {
     const { freeSpins, multiplier } = this.game;
     let y = this._block(c, 'FREE SPINS',
-      `${freeSpins} spins at no cost, with every win multiplied by ${multiplier}. They use the bet of the spin that started them, and they cannot start more free spins.`, 0, 0, w) + this.fs;
+      `${freeSpins} spins at no cost, with every win multiplied by ${multiplier}. They start with 3 or more Scatters and use the bet of that spin. They cannot start another bonus.`, 0, 0, w) + this.fs;
     y = this._block(c, 'BIG WINS', 'A spin that pays many times your bet gets its own celebration:', 0, y, w) + 14;
 
     const tiers = [...WIN_TIERS].reverse(), colW = w / tiers.length, imgH = 130;
