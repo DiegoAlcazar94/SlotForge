@@ -12,10 +12,10 @@ export const SYMBOLS = [
   { id: 'scatter', path: 'src/Assets/Symbols/Scatter.png', weight: 1,  payout: { 3: 2,   4: 10,  5: 50   } }, // × apuesta total; 3+ activan free spins
   { id: 'bonus',   path: 'src/Assets/Symbols/Bonus.png',   weight: 2 },                                     // 3+ abren el minijuego (BonusGame.js)
   // Dinosaurios
-  { id: '4',       path: 'src/Assets/Symbols/4.png',       weight: 3,  payout: { 3: 90,  4: 250, 5: 1200 } },
-  { id: '1',       path: 'src/Assets/Symbols/1.png',       weight: 4,  payout: { 3: 55,  4: 150, 5: 700  } },
-  { id: '2',       path: 'src/Assets/Symbols/2.png',       weight: 5,  payout: { 3: 30,  4: 100, 5: 300  } },
-  { id: '3',       path: 'src/Assets/Symbols/3.png',       weight: 5,  payout: { 3: 30,  4: 100, 5: 300  } },
+  { id: '4',       path: 'src/Assets/Symbols/4.png',       weight: 3,  payout: { 3: 75,  4: 200, 5: 1200 } },
+  { id: '1',       path: 'src/Assets/Symbols/1.png',       weight: 4,  payout: { 3: 42,  4: 120, 5: 700  } },
+  { id: '2',       path: 'src/Assets/Symbols/2.png',       weight: 5,  payout: { 3: 25,  4: 75,  5: 300  } },
+  { id: '3',       path: 'src/Assets/Symbols/3.png',       weight: 5,  payout: { 3: 25,  4: 75,  5: 300  } },
   // Cartas
   { id: 'A',       path: 'src/Assets/Symbols/A.png',       weight: 6,  payout: { 3: 15,  4: 40,  5: 150  } },
   { id: 'K',       path: 'src/Assets/Symbols/K.png',       weight: 6,  payout: { 3: 15,  4: 40,  5: 150  } },
