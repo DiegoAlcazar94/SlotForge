@@ -2,7 +2,7 @@
 import { SYMBOLS } from './SymbolMap.js';
 import { BASE_STRIPS } from './ReelStrips.js';
 import { Reel } from './Reel.js';
-import { WinChecker } from './WinChecker.js';
+import { spinBaseGame, evaluateBaseGame } from './SpinEngine.js';
 import { WinAnimator } from './WinAnimator.js';
 import { SoundManager } from './SoundManager.js';
 import { ScaleManager } from './ScaleManager.js';
@@ -78,7 +78,6 @@ background.width  = APP_WIDTH;
 background.height = APP_HEIGHT;
 app.stage.addChild(background);
 
-const winChecker   = new WinChecker();
 const soundManager = new SoundManager();
 let reelsStopped   = 0;
 let balance        = 1000;
@@ -97,6 +96,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 let forcedResult = null;   // 5 columnas × 3 ids de símbolo (de arriba abajo)
 let currentScreen = 'loading';   // 'loading' → 'start' → 'game'
 let resolveCount = 0;      // cuántas veces se ha resuelto una tirada (detecta callbacks duplicados)
+let lastResult   = null;   // resultado de la última tirada, calculado antes de animarla
 
 // Carretes y marco van juntos: en vertical se mueven y escalan como una pieza
 const machine = new PIXI.Container();
@@ -671,8 +671,14 @@ function _onSpin() {
     balanceText.text = formatCredits(balance);
   }
 
-  const forced = forcedResult;
-  forcedResult = null;
+  // El resultado se decide aquí, antes de que se mueva nada: los carretes solo lo muestran
+  const options = { multiplier: inFreeSpins ? freeSpinsManager.getMultiplier() : 1, inFreeSpins };
+  const forced  = forcedResult;
+  forcedResult  = null;
+  const result  = forced
+    ? { stops: null, ...evaluateBaseGame(forced.map(col => col.map(_symbolById)), bet, options) }
+    : spinBaseGame(bet, options);
+  lastResult = result;
 
   reels.forEach((reel, i) => {
     setTimeout(() => {
@@ -680,36 +686,25 @@ function _onSpin() {
       reel.spin(() => {
         soundManager.playReelStop();
         reelsStopped++;
-        if (reelsStopped === reels.length) _checkWins();
-      }, forced ? { symbols: forced[i].map(_symbolById) } : null);
+        if (reelsStopped === reels.length) _showResult(result);
+      }, result.stops ? { stop: result.stops[i] } : { symbols: result.matrix[i] });
     }, i * 150);
   });
 }
 
-function _checkWins() {
-  const matrix  = reels.map(reel => reel.getVisibleSymbols());
-  const wins    = winChecker.check(matrix, bet);
-  const scatter = winChecker.checkScatter(matrix, bet);
-  // Lo que activa la tirada. Las free spins no activan nada.
-  const features = {
-    bonus:     !inFreeSpins ? winChecker.checkBonus(matrix) : null,   // 3+ Bonus → minijuego
-    freeSpins: !inFreeSpins && scatter !== null,                      // 3+ Scatter → free spins
-  };
+// Con los carretes ya parados: premios, celebración y lo que active la tirada
+function _showResult(result) {
+  const { wins, scatter, total } = result;
+  const features = { bonus: result.bonus, freeSpins: result.freeSpins };
 
   winAnimator.clear();
 
-  const multiplier = inFreeSpins ? freeSpinsManager.getMultiplier() : 1;
-  let total = 0;
-
   if (wins.length > 0) {
-    const winsTotal = wins.reduce((sum, w) => sum + w.payout, 0) * multiplier;
-    total += winsTotal;
     winAnimator.playWins(wins, reels);
-    soundManager.playWin(winsTotal / bet);
+    soundManager.playWin(result.lineTotal / bet);
   }
 
   if (scatter) {
-    total += scatter.payout * multiplier;
     winAnimator.highlightScatters(scatter.positions);
     soundManager.playWin(scatter.payout / bet);
   }
@@ -717,8 +712,6 @@ function _checkWins() {
   isSpinning = false;
   _renderInfoBtn();
   spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');
-
-  total = roundCredits(total);
 
   if (total > 0) {
     balance          = roundCredits(balance + total);
@@ -867,6 +860,11 @@ if (DEBUG) {
     },
     // Ids de los símbolos visibles: 5 columnas × 3 filas, de arriba abajo
     grid: () => reels.map(r => r.getVisibleSymbols().map(sym => sym.id)),
+    // Última tirada tal como la decidió el motor: paradas, símbolos (ids) y premio
+    lastResult: () => lastResult && {
+      stops: lastResult.stops, total: lastResult.total,
+      matrix: lastResult.matrix.map(col => col.map(sym => sym.id)),
+    },
     // Recursos que mantiene vivos el renderer (para detectar fugas de memoria)
     gpu() {
       let objects = 0;
