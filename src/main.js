@@ -457,6 +457,22 @@ function _renderInfoBtn() {
   infoBtn.alpha       = usable ? 1 : 0.5;
 }
 
+// ── 8. AVISO DE DEMO ──────────────────────────────────────
+// Siempre a la vista durante la partida: créditos sin valor y solo +18
+const demoBadge = new PIXI.Container();
+const demoBadgeBg = new PIXI.Graphics();
+const demoBadgeTxt = new PIXI.Text('18+  ·  DEMO  ·  PLAY MONEY', {
+  fontFamily: 'Arial Black', fontSize: 12, fill: 0xFFFFFF, letterSpacing: 2,
+});
+demoBadgeTxt.position.set(12, 7);
+demoBadgeBg.beginFill(0x000000, 0.55);
+demoBadgeBg.lineStyle(1, 0xFF4444, 0.9);
+demoBadgeBg.drawRoundedRect(0, 0, demoBadgeTxt.width + 24, 30, 15);
+demoBadgeBg.endFill();
+demoBadge.addChild(demoBadgeBg, demoBadgeTxt);
+demoBadge.position.set(14, 12);
+app.stage.addChild(demoBadge);
+
 // ── GRUPOS DEL PANEL ──────────────────────────────────────
 const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
 const betGroup     = _group([betLabel, huecoSprite, betText, lessContainer, addContainer], BET_CENTER_X, PANEL_MID_Y);
@@ -466,6 +482,7 @@ const spinsGroup   = _group([spinsLabel, arrowLeft, spinCountTxt, arrowRight], S
 const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicToggle.y + AUDIO_BTN_H / 2);
 const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
 const infoGroup    = _group([infoBtn], INFO_X, INFO_Y);
+const demoGroup    = _group([demoBadge], 14, 12);
 
 // Panel de piedra en vertical: se estira por el centro y conserva los bordes
 const bannerPortrait = new PIXI.NineSlicePlane(PIXI.Texture.from('src/Assets/Symbols/BannerInferior.png'), 130, 100, 130, 100);
@@ -564,6 +581,7 @@ function _applyLayout(next) {
     _place(musicGroup,   W - 264,     panelTop + 66,  1.4);
     _place(soundGroup,   W - 114,     panelTop + 66,  1.4);
     _place(infoGroup,    W - 378,     panelTop + 66,  1.25);
+    _place(demoGroup,    18,          16,             1.35);
     _place(betGroup,     W / 2 - 225, panelTop + 245, 1.1);
     _place(spinGroup,    W / 2,       panelTop + 250, 1.2);
     _place(autoGroup,    W / 2 + 235, panelTop + 180, 1.1);
@@ -571,7 +589,7 @@ function _applyLayout(next) {
   } else {
     for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, 0, 0);
     girl1Box.visible = girl2Box.visible = true;
-    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup]) {
+    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup, demoGroup]) {
       _place(group, group.home.x, group.home.y);
     }
   }
@@ -828,7 +846,7 @@ if (DEBUG) {
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
     bounds() {
       const parts = { machine, girl1Box, girl2Box, balanceGroup, betGroup, lessContainer, addContainer, spinContainer, autoContainer,
-        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn };
+        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, demoBadge };
       if (currentScreen === 'start') {
         const [startMusic, startSound] = [...audioToggles].slice(-2);
         Object.assign(parts, { startMusic, startSound });
