@@ -4,7 +4,8 @@
 import { Reel } from './Reel.js';
 import { WinAnimator } from './WinAnimator.js';
 import { BigWinScreen } from './BigWinScreen.js';
-import { BONUS_SYMBOLS, BONUS_REELS, BONUS_ROWS, BONUS_SPINS, bonusPool, resolveBonusSpin } from './BonusGameRules.js';
+import { BONUS_SYMBOLS, BONUS_REELS, BONUS_ROWS, BONUS_SPINS, resolveBonusSpin } from './BonusGameRules.js';
+import { BONUS_STRIPS } from './ReelStrips.js';
 import { formatCredits, roundCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
 
@@ -93,7 +94,7 @@ export class BonusGame {
         reel.spin(() => {
           this.sound.playReelStop();
           if (++stopped === this.reels.length) this._resolve();
-        }, forced?.[i]);
+        }, forced ? { symbols: forced[i] } : null);
       }, i * 150);
     });
   }
@@ -175,7 +176,7 @@ export class BonusGame {
     this.machine.addChild(back);
 
     this.reels = Array.from({ length: BONUS_REELS }, (_, i) => new Reel(
-      this.app, bonusPool, REELS_X + i * (CELL + GAP), REELS_Y, CELL, CELL * BONUS_ROWS, BONUS_ROWS, this.machine,
+      this.app, BONUS_STRIPS[i], REELS_X + i * (CELL + GAP), REELS_Y, CELL, CELL * BONUS_ROWS, BONUS_ROWS, this.machine,
     ));
 
     this.machine.addChild(PIXI.Sprite.from('src/Assets/Symbols/Marco.png'));

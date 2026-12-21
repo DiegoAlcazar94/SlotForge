@@ -1,5 +1,5 @@
 // src/Reel.js
-import { getRandomSymbol } from './SymbolMap.js';
+import { randomInt } from './Rng.js';
 
 // Tiempos expresados en "frames a 60 fps": se multiplican por el delta del
 // ticker (1 a 60 fps, 0.5 a 120 fps), así el giro dura igual en cualquier pantalla.
@@ -8,16 +8,18 @@ const SPIN_SPEED    = 14;   // px por frame a 60 fps
 const EPS           = 0.01; // tolerancia de coma flotante para "el primer símbolo ha bajado"
 
 export class Reel {
-  constructor(app, pool, x, y, symbolSize, height, rows, parent = app.stage) {
+  /** @param {object[]} strip  tira del carrete (ReelStrips.js): la recorre en bucle */
+  constructor(app, strip, x, y, symbolSize, height, rows, parent = app.stage) {
     this.app        = app;
-    this.pool       = pool;
+    this.strip      = strip;
+    this.cursor     = randomInt(strip.length);   // posición de la tira en la fila de arriba
     this.rows       = rows;
     this.symbolSize = symbolSize;   // ← ahora usa el valor pasado desde main.js
     this.spinning   = false;
     this.phase      = 'idle'; // 'spin' (velocidad constante) → 'stop' (frenada) → 'idle'
     this.elapsed    = 0;      // tiempo de giro, en frames a 60 fps
     this.onComplete = null;
-    this.forced     = null;   // símbolos forzados para la próxima parada (modo debug)
+    this.target     = null;   // dónde parar: { stop } posición de la tira, o { symbols } (modo debug)
 
     this.container   = new PIXI.Container();
     this.container.x = x;
@@ -33,7 +35,7 @@ export class Reel {
 
     this.symbols = [];
     for (let i = 0; i < rows + 1; i++) {
-      const sym = this._createSymbol(getRandomSymbol(pool), i);
+      const sym = this._createSymbol(this._stripAt(this.cursor + i), i);
       this.symbols.push(sym);
     }
 
@@ -71,14 +73,23 @@ export class Reel {
     return container;
   }
 
-  /** @param {object[]|null} forced — datos de símbolo (de arriba abajo) con los que debe parar; solo debug */
-  spin(onComplete = null, forced = null) {
+  _stripAt(position) {
+    const n = this.strip.length;
+    return this.strip[((position % n) + n) % n];
+  }
+
+  /**
+   * @param {object|null} target  { stop }: posición de la tira que quedará arriba;
+   *                              { symbols }: símbolos de arriba abajo (modo debug);
+   *                              null: una posición al azar
+   */
+  spin(onComplete = null, target = null) {
     if (this.spinning) return;
     this.spinning   = true;
     this.phase      = 'spin';
     this.elapsed    = 0;
     this.onComplete = onComplete;
-    this.forced     = forced;
+    this.target     = target ?? { stop: randomInt(this.strip.length) };
   }
 
   _update(delta) {
@@ -101,7 +112,7 @@ export class Reel {
     if (this.stopT >= 1) {
       this.spinning = false;
       this.phase    = 'idle';
-      this.forced   = null;
+      this.target   = null;
       this._snapToGrid();   // corrige solo errores de coma flotante (< EPS)
       if (this.onComplete) this.onComplete();
     }
@@ -109,8 +120,8 @@ export class Reel {
 
   // Al acabar la fase constante se calcula cuánto falta para que la tira quede
   // alineada después de que entren `rows` símbolos nuevos. Esos símbolos son
-  // exactamente los que quedarán visibles: si hay resultado forzado, entran ya
-  // con él (se ven llegar, en vez de cambiar de golpe al parar).
+  // exactamente los que quedarán visibles: la tira se coloca para que lleguen los
+  // de la parada (se ven llegar, en vez de cambiar de golpe al parar).
   _beginStop() {
     this.phase        = 'stop';
     this.stopDistance = -this.symbols[0].y + this.rows * this.symbolSize;
@@ -119,6 +130,8 @@ export class Reel {
     this.stopT        = 0;
     this.stopMoved    = 0;
     this.stopEntered  = 0;
+    // al entrar 'rows' símbolos más, el de arriba será el de la parada
+    if (this.target.stop !== undefined) this.cursor = this.target.stop + this.rows;
   }
 
   _move(dy) {
@@ -129,12 +142,14 @@ export class Reel {
   }
 
   _recycle() {
-    let data = getRandomSymbol(this.pool);
-    if (this.phase === 'stop') {
+    // Entra por arriba el símbolo anterior de la tira
+    this.cursor = (this.cursor - 1 + this.strip.length) % this.strip.length;
+    let data = this.strip[this.cursor];
+    if (this.phase === 'stop' && this.target.symbols) {
       // 1º en entrar → fila de abajo, 2º → fila central, 3º → fila de arriba
       this.stopEntered++;
       const row = this.rows - this.stopEntered;
-      if (this.forced && row >= 0) data = this.forced[row];
+      if (row >= 0) data = this.target.symbols[row];
     }
     const recycled = this.symbols.pop();   // el de abajo ya está fuera de la ventana
     recycled.destroy({ children: true });

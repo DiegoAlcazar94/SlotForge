@@ -1,5 +1,6 @@
 // src/main.js
-import { buildWeightedPool, SYMBOLS } from './SymbolMap.js';
+import { SYMBOLS } from './SymbolMap.js';
+import { BASE_STRIPS } from './ReelStrips.js';
 import { Reel } from './Reel.js';
 import { WinChecker } from './WinChecker.js';
 import { WinAnimator } from './WinAnimator.js';
@@ -77,7 +78,6 @@ background.width  = APP_WIDTH;
 background.height = APP_HEIGHT;
 app.stage.addChild(background);
 
-const weightedPool = buildWeightedPool();
 const winChecker   = new WinChecker();
 const soundManager = new SoundManager();
 let reelsStopped   = 0;
@@ -117,7 +117,7 @@ function _group(items, x, y) {
 const reels = [];
 for (let i = 0; i < REEL_COUNT; i++) {
   const reel = new Reel(
-    app, weightedPool,
+    app, BASE_STRIPS[i],
     reelAreaX + i * (SYMBOL_SIZE + reelGap),
     reelAreaY, SYMBOL_SIZE, SYMBOL_SIZE * ROW_COUNT, ROW_COUNT, machine
   );
@@ -681,7 +681,7 @@ function _onSpin() {
         soundManager.playReelStop();
         reelsStopped++;
         if (reelsStopped === reels.length) _checkWins();
-      }, forced ? forced[i].map(_symbolById) : null);
+      }, forced ? { symbols: forced[i].map(_symbolById) } : null);
     }, i * 150);
   });
 }
