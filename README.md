@@ -27,7 +27,7 @@ designed to replicate the core mechanics and visual standards of real-world iGam
 ## Overview
 
 SlotForge was built as a technical portfolio piece to demonstrate knowledge of
-iGaming development fundamentals: reel mechanics, weighted RNG, payline evaluation,
+iGaming development fundamentals: reel strips, a server-style spin engine, payline evaluation,
 a tuned paytable (~96% RTP), bonus features, win celebrations and synthetic audio —
 all running inside a single HTML5 canvas, with no build step.
 
@@ -36,7 +36,8 @@ all running inside a single HTML5 canvas, with no build step.
 ## Features
 
 **Gameplay**
-- 5 reels × 3 rows, 9 paylines, weighted RNG symbol pool
+- 5 reels × 3 rows, 9 paylines, fixed reel strips and a crypto-based RNG
+- Every outcome is decided by a spin engine before the reels move; the reels only show it
 - Wild (substitutes on lines), Scatter (pays anywhere) and Bonus symbols
 - Bonus Game: 3+ Bonus symbols open a separate 3-reel game with 8 spins and a growing multiplier
 - Free Spins: 3+ Scatter symbols award 10 free spins with a 2× multiplier
@@ -78,8 +79,11 @@ SlotForge/
 ├── index.html               # Entry point (loads PixiJS from CDN)
 ├── src/
 │   ├── main.js              # App init, UI panel, spin flow, debug mode
-│   ├── Reel.js              # Reel rendering and spin animation
-│   ├── SymbolMap.js         # Symbols, weights, paytable and weighted RNG
+│   ├── SpinEngine.js        # Decides each spin: reel stops, symbols and wins (no graphics)
+│   ├── ReelStrips.js        # Symbol sequence of every reel (generated)
+│   ├── Rng.js               # Random numbers: crypto.getRandomValues, seedable for tests
+│   ├── Reel.js              # Scrolls a reel strip and stops where the engine says
+│   ├── SymbolMap.js         # Symbols, weights and paytable
 │   ├── WinChecker.js        # Payline, Scatter and Bonus evaluation
 │   ├── WinAnimator.js       # Payline highlights, pulses, particles
 │   ├── BigWinScreen.js      # Big / Mega / Super Win screens
@@ -94,7 +98,8 @@ SlotForge/
 │   ├── ScaleManager.js      # Responsive scaling, landscape / portrait choice
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
-│   └── rtp-sim.mjs          # Monte Carlo RTP simulator (Node)
+│   ├── rtp-sim.mjs          # Monte Carlo RTP simulator (Node), using the spin engine
+│   └── make-strips.mjs      # Generates ReelStrips.js from the symbol weights
 ├── tests/                   # Unit tests (node --test)
 ├── .github/workflows/       # CI: tests + RTP check
 ├── package.json             # npm scripts only, no dependencies
@@ -154,8 +159,21 @@ split evenly across the 9 paylines.
 Line wins pay `payout × (bet / 9)`, left to right, 3+ in a row. Wild substitutes for
 every symbol except Scatter and Bonus.
 
-**Symbols and weights** — each symbol has a probability weight that controls
-how often it appears. Lower weight = rarer = higher payout.
+**How a spin is decided** — when SPIN is pressed, `SpinEngine.js` picks a random stop
+on each reel strip, reads the 3 visible symbols of every reel and works out all the
+wins. Only then do the reels start moving: each one scrolls through its own strip and
+lands on the chosen stop. The outcome never depends on the animation, so the same
+engine runs in the browser, in the RTP simulator and in the tests, and could move to
+a server unchanged. Random numbers come from `crypto.getRandomValues`, without
+modulo bias.
+
+**Reel strips** — each reel has a fixed, looping sequence of symbols, like a physical
+machine. A symbol appears on a strip as many times as its weight, and never twice
+within 3 positions, so a reel never shows the same symbol twice. Strips are generated
+from the weights with `node tools/make-strips.mjs`.
+
+**Symbols and weights** — the weight is how many times a symbol appears on each
+strip. Lower weight = rarer = higher payout.
 
 | Symbol        | Weight | x3  | x4   | x5   |
 |---------------|--------|-----|------|------|
