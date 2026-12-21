@@ -1,12 +1,37 @@
 // tools/rtp-sim.mjs — Simulación Monte Carlo del RTP usando los módulos reales del juego.
-// Uso: node tools/rtp-sim.mjs [tiradas]   (por defecto 2.000.000)
+// Uso: node tools/rtp-sim.mjs [tiradas] [--seed N] [--min X --max Y]   (por defecto 2.000.000 tiradas)
+//   --seed      generador con semilla: el mismo resultado en cada ejecución (para CI)
+//   --min/--max sale con error si el RTP total queda fuera de ese rango, en %
 // Incluye juego base, Scatter, free spins (10 tiradas ×2, sin retrigger) y minijuego de bonus.
 import { buildWeightedPool, getRandomSymbol } from '../src/SymbolMap.js';
 import { WinChecker } from '../src/WinChecker.js';
 import { bonusPool, resolveBonusSpin, BONUS_REELS, BONUS_ROWS, BONUS_SPINS } from '../src/BonusGameRules.js';
 import { WIN_TIERS } from '../src/BigWinScreen.js';
 
-const N = Number(process.argv[2]) || 2_000_000;
+const args   = process.argv.slice(2);
+const option = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : undefined; };
+const N      = Number(args[0]) || 2_000_000;
+const SEED   = option('seed'), MIN = option('min'), MAX = option('max');
+
+// sfc32: generador pequeño y de buena calidad. Sustituye a Math.random solo en este
+// proceso, así los módulos del juego sacan siempre la misma secuencia.
+function sfc32(seed) {
+  let a = 0x9E3779B9, b = 0x243F6A88, c = 0xB7E15162, d = seed >>> 0;
+  const next = () => {
+    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+    const t = (a + b) | 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) | 0;
+    c = (c << 21) | (c >>> 11);
+    d = (d + 1) | 0;
+    const r = (t + d) | 0;
+    c = (c + r) | 0;
+    return (r >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < 15; i++) next();   // descarta el arranque, poco aleatorio
+  return next;
+}
+if (SEED !== undefined) Math.random = sfc32(SEED);
 const BET = 9, FREE_SPINS = 10, FS_MULT = 2;
 const pool = buildWeightedPool(), wc = new WinChecker();
 
@@ -57,3 +82,10 @@ console.log(`  premio medio ${(prizes.reduce((a, x) => a + x, 0) / GAMES).toFixe
   ` · sin premio ${(100 * prizes.filter(x => x === 0).length / GAMES).toFixed(1)}% · ≥50×: ${(100 * prizes.filter(x => x >= 50).length / GAMES).toFixed(1)}%`);
 WIN_TIERS.forEach((t, j) =>
   console.log(`${`${t.label} (≥${t.threshold}×):`.padEnd(20)} 1 de cada ${Math.round(N / tierHits[j])} tiradas`));
+
+if (MIN !== undefined || MAX !== undefined) {
+  const rtp = 100 * (base + fs + mini) / staked;
+  const ok  = (MIN === undefined || rtp >= MIN) && (MAX === undefined || rtp <= MAX);
+  console.log(`\nComprobación:   RTP ${rtp.toFixed(2)}% ${ok ? 'dentro' : 'FUERA'} del rango ${MIN ?? '-∞'}% – ${MAX ?? '∞'}%`);
+  if (!ok) process.exitCode = 1;
+}
