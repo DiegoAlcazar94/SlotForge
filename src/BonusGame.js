@@ -5,6 +5,7 @@ import { Reel } from './Reel.js';
 import { WinAnimator } from './WinAnimator.js';
 import { BigWinScreen } from './BigWinScreen.js';
 import { BONUS_SYMBOLS, BONUS_REELS, BONUS_ROWS, BONUS_SPINS, resolveBonusSpin } from './BonusGameRules.js';
+import { spinBonusGame } from './SpinEngine.js';
 import { BONUS_STRIPS } from './ReelStrips.js';
 import { formatCredits, roundCredits } from './Credits.js';
 import { destroyChildren, drawFullScreenRect } from './PixiUtils.js';
@@ -86,22 +87,26 @@ export class BonusGame {
     this.spinsLeft--;
     this._renderTexts();
 
+    // El resultado se decide antes de girar: los carretes solo lo muestran
     const forced = this.forcedSpins.shift() ?? null;
-    let stopped  = 0;
+    const result = forced
+      ? { stops: null, matrix: forced, ...resolveBonusSpin(forced, this.multiplier, this.bet) }
+      : spinBonusGame(this.multiplier, this.bet);
+    this.lastResult = result;
+
+    let stopped = 0;
     this.reels.forEach((reel, i) => {
       setTimeout(() => {
         this.sound.playReelTick();
         reel.spin(() => {
           this.sound.playReelStop();
-          if (++stopped === this.reels.length) this._resolve();
-        }, forced ? { symbols: forced[i] } : null);
+          if (++stopped === this.reels.length) this._resolve(result);
+        }, result.stops ? { stop: result.stops[i] } : { symbols: result.matrix[i] });
       }, i * 150);
     });
   }
 
-  _resolve() {
-    const matrix = this.reels.map(reel => reel.getVisibleSymbols());
-    const { wins, bonuses, multiplier, total } = resolveBonusSpin(matrix, this.multiplier, this.bet);
+  _resolve({ wins, bonuses, multiplier, total }) {
 
     this.winAnimator.playWins(wins, this.reels);   // también limpia lo anterior
     if (bonuses.length > 0) {
