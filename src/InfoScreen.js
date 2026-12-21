@@ -183,6 +183,7 @@ export class InfoScreen {
       ['WINNING',  `Land 3 or more matching symbols in a row on a payline, starting from the left reel. There are ${PAYLINES.length} paylines, always active, and wins on different lines add up.`],
       ['BET',      `Use − and + to choose it. It is the total cost of the spin, shared equally between the ${PAYLINES.length} lines.`],
       ['AUTO',     `Plays ${autoOptions.slice(0, -1).join(', ')} or ${last} spins in a row. Choose how many with the arrows. Press AUTO again to stop.`],
+      ['FREE DEMO · 18+', 'Play money only: credits have no cash value and cannot be bought, won or cashed out. For adults aged 18 or over, for entertainment only.'],
     ];
     let y = 0;
     for (const [heading, body] of blocks) y = this._block(c, heading, body, 0, y, w) + this.fs;
