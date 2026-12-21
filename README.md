@@ -1,5 +1,7 @@
 # SlotForge
 
+[![CI](https://github.com/DiegoAlcazar94/SlotForge/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoAlcazar94/SlotForge/actions/workflows/ci.yml)
+
 A browser-based 5-reel slot machine built with **PixiJS** and vanilla JavaScript —
 designed to replicate the core mechanics and visual standards of real-world iGaming terminals.
 
@@ -57,6 +59,7 @@ all running inside a single HTML5 canvas, with no build step.
 **Developer tools**
 - Debug mode to force spin outcomes (`?debug`, see below)
 - RTP simulator that runs the real game modules in Node
+- Unit tests for wins, bonus rules and paytable, and a CI check that keeps the RTP at 95.5–96.5%
 
 ---
 
@@ -92,6 +95,9 @@ SlotForge/
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
 │   └── rtp-sim.mjs          # Monte Carlo RTP simulator (Node)
+├── tests/                   # Unit tests (node --test)
+├── .github/workflows/       # CI: tests + RTP check
+├── package.json             # npm scripts only, no dependencies
 └── docs/screenshots/        # README images
 ```
 
@@ -129,6 +135,15 @@ Open `http://localhost:8000/?debug` and press a key to force the result of the n
 
 `window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)` and `state()`
 for automated testing. Without `?debug` none of this is active.
+
+### Tests
+
+Node 20 or newer, no dependencies to install:
+```bash
+npm test             # unit tests: line wins, Wild, Scatter, Bonus Game, paytable
+npm run rtp:check    # 10M spins with a fixed seed, fails outside 95.5% – 96.5%
+```
+GitHub Actions runs both on every push to `main` and every pull request.
 
 ---
 
@@ -193,6 +208,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] Smooth reel stop (ease-out instead of snapping)
 - [x] Mobile portrait layout
 - [x] 3-reel Bonus Game
+- [x] Unit tests and CI with an RTP check
 
 ---
 
