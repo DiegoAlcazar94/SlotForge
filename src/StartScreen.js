@@ -17,6 +17,7 @@ export class StartScreen {
     this._buildLogo();
     this._buildPlayButton();
     this._placeAudioToggles(audioToggles);
+    this._buildDemoNotice();
 
     this._updateFn = (delta) => this._update(delta);
     app.ticker.add(this._updateFn);
@@ -126,6 +127,39 @@ export class StartScreen {
       x += widths[i] + GAP;
       this.container.addChild(toggle);
     });
+  }
+
+  // Aviso legal: juego gratuito, sin dinero real y solo para mayores de edad
+  _buildDemoNotice() {
+    const cx = this.W / 2, y = 560;
+
+    const badge = new PIXI.Container();
+    const ring  = new PIXI.Graphics();
+    ring.lineStyle(3, 0xFF4444);
+    ring.beginFill(0x1a0a0a);
+    ring.drawCircle(0, 0, 28);
+    ring.endFill();
+    const age = new PIXI.Text('18+', { fontFamily: 'Arial Black', fontSize: 20, fill: 0xFFFFFF });
+    age.anchor.set(0.5);
+    badge.addChild(ring, age);
+    badge.position.set(cx, y);
+
+    const title = new PIXI.Text('FREE DEMO · PLAY MONEY ONLY', {
+      fontFamily: 'Arial Black', fontSize: 16, fill: 0xFFD700, letterSpacing: 3,
+    });
+    title.anchor.set(0.5);
+    title.position.set(cx, y + 52);
+
+    const body = new PIXI.Text(
+      'Credits have no cash value: they cannot be bought, won or cashed out.\n' +
+      'This game is for adults aged 18 or over, for entertainment only.', {
+        fontFamily: 'Arial', fontSize: 14, fill: 0x9999cc, align: 'center', lineHeight: 21,
+        wordWrap: true, wordWrapWidth: 540,
+      });
+    body.anchor.set(0.5, 0);
+    body.position.set(cx, y + 72);
+
+    this.container.addChild(badge, title, body);
   }
 
   _update(delta) {
