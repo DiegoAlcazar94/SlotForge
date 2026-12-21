@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveBonusSpin, bonusPool, BONUS_SYMBOLS, BONUS_PAYLINES, BONUS_REELS, BONUS_ROWS } from '../src/BonusGameRules.js';
+import { resolveBonusSpin, BONUS_SYMBOLS, BONUS_PAYLINES, BONUS_REELS, BONUS_ROWS } from '../src/BonusGameRules.js';
 import { bonusGrid } from './helpers.mjs';
 
 // Con apuesta 5 la apuesta por línea es 1 (5 líneas)
@@ -53,5 +53,4 @@ test('los premios se redondean a céntimos', () => {
 
 test('en el minijuego solo hay Wild, Bonus y dinosaurios', () => {
   assert.deepEqual(BONUS_SYMBOLS.map(s => s.id).sort(), ['1', '2', '3', '4', 'bonus', 'wild']);
-  assert.equal(bonusPool.length, BONUS_SYMBOLS.reduce((sum, s) => sum + s.weight, 0));
 });

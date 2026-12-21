@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SYMBOLS, buildWeightedPool, getRandomSymbol } from '../src/SymbolMap.js';
+import { SYMBOLS } from '../src/SymbolMap.js';
 import { PAYLINES } from '../src/WinChecker.js';
 import { WIN_TIERS } from '../src/BigWinScreen.js';
 
@@ -26,13 +26,6 @@ test('los símbolos más raros no pagan menos que los más frecuentes', () => {
   for (let i = 1; i < sorted.length; i++) {
     assert.ok(sorted[i - 1].payout[3] >= sorted[i].payout[3], `${sorted[i - 1].id} frente a ${sorted[i].id}`);
   }
-});
-
-test('la bolsa de símbolos respeta los pesos', () => {
-  const pool = buildWeightedPool();
-  assert.equal(pool.length, SYMBOLS.reduce((sum, s) => sum + s.weight, 0));
-  for (const sym of SYMBOLS) assert.equal(pool.filter(s => s === sym).length, sym.weight, sym.id);
-  assert.ok(pool.includes(getRandomSymbol(pool)));
 });
 
 test('las 9 líneas tienen una fila válida en cada uno de los 5 carretes', () => {

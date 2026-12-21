@@ -80,16 +80,16 @@ export class Reel {
 
   /**
    * @param {object|null} target  { stop }: posición de la tira que quedará arriba;
-   *                              { symbols }: símbolos de arriba abajo (modo debug);
-   *                              null: una posición al azar
+   *                              { symbols }: símbolos de arriba abajo (modo debug)
    */
-  spin(onComplete = null, target = null) {
+  spin(onComplete, target) {
+    if (!target) throw new Error('Reel.spin: falta dónde parar (lo decide SpinEngine.js)');
     if (this.spinning) return;
     this.spinning   = true;
     this.phase      = 'spin';
     this.elapsed    = 0;
     this.onComplete = onComplete;
-    this.target     = target ?? { stop: randomInt(this.strip.length) };
+    this.target     = target;
   }
 
   _update(delta) {

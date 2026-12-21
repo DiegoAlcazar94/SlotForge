@@ -32,17 +32,3 @@ export const SYMBOLS = [
 export function weightOnReel(symbol, reel) {
   return symbol.reelWeights?.[reel] ?? symbol.weight;
 }
-
-export function buildWeightedPool(symbols = SYMBOLS) {
-  const pool = [];
-  for (const sym of symbols) {
-    for (let i = 0; i < sym.weight; i++) {
-      pool.push(sym);
-    }
-  }
-  return pool;
-}
-
-export function getRandomSymbol(pool) {
-  return pool[Math.floor(Math.random() * pool.length)];
-}

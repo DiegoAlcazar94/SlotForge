@@ -1,7 +1,7 @@
 // src/BonusGameRules.js
 // Reglas del minijuego de bonus (3 carretes), sin nada de PixiJS: las usan tanto
 // la pantalla (BonusGame.js) como el simulador (tools/rtp-sim.mjs).
-import { SYMBOLS, buildWeightedPool } from './SymbolMap.js';
+import { SYMBOLS } from './SymbolMap.js';
 import { WinChecker } from './WinChecker.js';
 import { roundCredits } from './Credits.js';
 
@@ -28,8 +28,6 @@ export const BONUS_SYMBOLS = [
   { id: '2',     weight: 10, payout: { 3: 3 } },
   { id: '3',     weight: 10, payout: { 3: 3 } },
 ].map(s => ({ path: SYMBOLS.find(base => base.id === s.id).path, ...s }));
-
-export const bonusPool = buildWeightedPool(BONUS_SYMBOLS);
 
 const checker = new WinChecker(BONUS_PAYLINES);
 
