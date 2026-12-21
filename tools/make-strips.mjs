@@ -1,10 +1,10 @@
 // tools/make-strips.mjs — Genera src/ReelStrips.js: la tira de símbolos de cada carrete.
 // Uso: node tools/make-strips.mjs [semilla]
-// En cada tira, cada símbolo aparece tantas veces como su peso (así las
+// En cada tira, cada símbolo aparece tantas veces como su peso en ese carrete (así las
 // probabilidades de cada casilla son las mismas que con los pesos) y nunca se repite
 // a menos de MIN_GAP posiciones, contando la vuelta del final al principio.
 import fs from 'node:fs';
-import { SYMBOLS } from '../src/SymbolMap.js';
+import { SYMBOLS, weightOnReel } from '../src/SymbolMap.js';
 import { BONUS_SYMBOLS, BONUS_REELS } from '../src/BonusGameRules.js';
 import { seededRandom } from '../src/Rng.js';
 
@@ -13,11 +13,11 @@ const random  = seededRandom(Number(process.argv[2]) || 2026);
 
 // Coloca los símbolos uno a uno, sorteando entre los que no han salido en las últimas
 // MIN_GAP - 1 posiciones. Si se llega a un callejón sin salida, vuelve a empezar.
-function buildStrip(symbols) {
+function buildStrip(symbols, reel) {
   for (let attempt = 0; attempt < 1000; attempt++) {
-    const left = new Map(symbols.map(s => [s.id, s.weight]));
+    const left = new Map(symbols.map(s => [s.id, weightOnReel(s, reel)]));
     const strip = [];
-    const total = symbols.reduce((sum, s) => sum + s.weight, 0);
+    const total = [...left.values()].reduce((sum, n) => sum + n, 0);
     while (strip.length < total) {
       const recent  = strip.slice(-(MIN_GAP - 1));
       // en las últimas posiciones también cuenta el principio de la tira (da la vuelta)
@@ -43,8 +43,8 @@ const format = (name, strips, comment) =>
     return lines;
   }, []).map(line => `    ${line.join(', ')},`).join('\n')}\n  ],`).join('\n') + '\n];\n';
 
-const base  = Array.from({ length: 5 }, () => buildStrip(SYMBOLS));
-const bonus = Array.from({ length: BONUS_REELS }, () => buildStrip(BONUS_SYMBOLS));
+const base  = Array.from({ length: 5 }, (_, reel) => buildStrip(SYMBOLS, reel));
+const bonus = Array.from({ length: BONUS_REELS }, (_, reel) => buildStrip(BONUS_SYMBOLS, reel));
 
 fs.writeFileSync(new URL('../src/ReelStrips.js', import.meta.url), `// src/ReelStrips.js
 // Tiras de los carretes: la secuencia fija de símbolos de cada uno, de arriba abajo
@@ -61,4 +61,4 @@ const toSymbols = list => strip => strip.map(id => list.find(s => s.id === id));
 export const BASE_STRIPS  = BASE_STRIP_IDS.map(toSymbols(SYMBOLS));
 export const BONUS_STRIPS = BONUS_STRIP_IDS.map(toSymbols(BONUS_SYMBOLS));
 `);
-console.log(`Tiras generadas: 5 de ${base[0].length} posiciones y ${BONUS_REELS} de ${bonus[0].length}`);
+console.log(`Tiras generadas: base ${base.map(s => s.length).join('/')} posiciones, minijuego ${bonus.map(s => s.length).join('/')}`);

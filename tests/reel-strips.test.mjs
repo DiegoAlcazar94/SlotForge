@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_STRIPS, BONUS_STRIPS, BASE_STRIP_IDS, BONUS_STRIP_IDS } from '../src/ReelStrips.js';
-import { SYMBOLS } from '../src/SymbolMap.js';
+import { SYMBOLS, weightOnReel } from '../src/SymbolMap.js';
 import { BONUS_SYMBOLS, BONUS_REELS } from '../src/BonusGameRules.js';
 
 const ROWS = 3;
@@ -15,11 +15,11 @@ for (const [name, strips, symbols, reels] of [
     assert.equal(strips.length, reels);
   });
 
-  test(`${name}: cada símbolo sale en cada tira tantas veces como su peso`, () => {
-    for (const strip of strips) {
-      assert.equal(strip.length, symbols.reduce((sum, s) => sum + s.weight, 0));
-      for (const sym of symbols) assert.equal(count(strip, sym.id), sym.weight, sym.id);
-    }
+  test(`${name}: cada símbolo sale en cada tira tantas veces como su peso en ese carrete`, () => {
+    strips.forEach((strip, reel) => {
+      assert.equal(strip.length, symbols.reduce((sum, s) => sum + weightOnReel(s, reel), 0));
+      for (const sym of symbols) assert.equal(count(strip, sym.id), weightOnReel(sym, reel), `${sym.id} en el carrete ${reel + 1}`);
+    });
   });
 
   test(`${name}: ningún símbolo se repite en ${ROWS} posiciones seguidas, tampoco al dar la vuelta`, () => {
