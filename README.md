@@ -13,6 +13,9 @@ designed to replicate the core mechanics and visual standards of real-world iGam
 
 <img src="docs/screenshots/portrait.jpg" alt="Portrait layout on a phone: characters on top, reels in the middle, large controls below" width="300">
 
+> **Free demo, play money only.** Credits have no cash value: they cannot be bought,
+> won or cashed out. Made as a portfolio piece, for adults aged 18 or over.
+
 ---
 
 ## Overview
@@ -42,6 +45,7 @@ all running inside a single HTML5 canvas, with no build step.
 - Synthetic music and sound effects via the Web Audio API (no audio files),
   with MUSIC / SOUND toggles remembered between visits
 - Loading and start screens, with music / sound choice before playing
+- Free-demo and 18+ notice on the start screen, in-game and in the info window
 - In-game info window: rules, special symbols, paytable at the current bet, paylines
 - Landscape and portrait layouts, switched live when the device rotates,
   with larger touch targets in portrait
@@ -183,6 +187,14 @@ node tools/rtp-sim.mjs 5000000
 - [x] Smooth reel stop (ease-out instead of snapping)
 - [x] Mobile portrait layout
 - [x] 3-reel Bonus Game
+
+---
+
+## License
+
+The source code is released under the [MIT License](LICENSE).
+The artwork in `src/Assets/` and the screenshots in `docs/screenshots/` are not covered
+by it: all rights reserved.
 
 ---
 
