@@ -3,6 +3,8 @@
 A browser-based 5-reel slot machine built with **PixiJS** and vanilla JavaScript —
 designed to replicate the core mechanics and visual standards of real-world iGaming terminals.
 
+**▶ [Play the demo in your browser](https://diegoalcazar94.github.io/SlotForge/)** — no install needed. Add `?debug` to force outcomes.
+
 ![Gameplay: a spin with three Bonus symbols opens the 3-reel Bonus Game, where the multiplier grows](docs/screenshots/gameplay.gif)
 
 ![Base game: 5×3 reels with a winning payline highlighted](docs/screenshots/base-game.jpg)
@@ -110,6 +112,8 @@ Install the "Live Server" extension and click "Go Live"
 ```
 
 3. Open `http://localhost:8000` in your browser
+
+Or play the hosted version on [GitHub Pages](https://diegoalcazar94.github.io/SlotForge/).
 
 ### Debug mode
 
