@@ -179,16 +179,16 @@ strip. Lower weight = rarer = higher payout.
 |---------------|--------|-----|------|------|
 | Wild          | 3      | 100 | 500  | 5000 |
 | T-Rex         | 3      | 75  | 200  | 1200 |
-| Triceratops   | 4      | 42  | 120  | 700  |
+| Triceratops   | 4      | 44  | 120  | 700  |
 | Dilophosaurus / Plesiosaur | 5 | 25 | 75 | 300 |
 | A / K         | 6      | 13  | 30   | 150  |
-| Q / J / 10    | 8      | 11  | 18   | 75   |
+| Q / J / 10    | 8      | 12  | 18   | 75   |
 
-**Scatter** (weight 1) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet and trigger
-10 free spins with a 2× multiplier (about once every 525 spins).
+**Scatter** (1 per strip, 2 on reel 3) — 3/4/5 anywhere pay 2× / 10× / 50× the total bet
+and trigger 10 free spins with a 2× multiplier (about once every 535 spins).
 
-**Bonus** (weight 2) — 3+ anywhere open the Bonus Game (about once every 77 spins):
-8 free spins on a separate 3×3 machine with 5 paylines (3 horizontal, 2 diagonal).
+**Bonus** (2 per strip, 3 on reels 2 and 4) — 3+ anywhere open the Bonus Game (about once every 70 spins):
+8 free spins on a separate 3×3 machine with its own strips and 5 paylines (3 horizontal, 2 diagonal).
 Every Bonus symbol that lands adds 1 to the multiplier until the end of the game.
 Lines pay `payout × (bet / 5) × multiplier`: Wild 50, T-Rex 12, Triceratops 6,
 Dilophosaurus / Plesiosaur 3. The average prize is ~12× the bet.
@@ -198,15 +198,15 @@ during both features. Autoplay, if it was on, keeps its remaining spins and resu
 afterwards.
 
 **Win tiers** — a spin paying at least 11× / 25× / 50× the bet shows the
-Big / Mega / Super Win screen (one of them about every 110 base-game spins).
+Big / Mega / Super Win screen (one of them about every 120 base-game spins).
 
 **Paylines** — 9 predefined paths across the 5×3 grid,
 including horizontal, diagonal, and V-shaped patterns.
 
 **Hit rate** — ~23% of base-game spins win, and every win pays more than the bet
-(the smallest is 1.22×).
+(the smallest is 1.33×).
 
-**RTP** — ~96% (base game ~77.5% + Bonus Game ~15.5% + free spins ~3%), measured over 32M simulated spins.
+**RTP** — ~96% (base game ~76.5% + Bonus Game ~17% + free spins ~3%), measured over 40M simulated spins.
 Re-run it after changing the paytable with:
 ```bash
 node tools/rtp-sim.mjs 5000000
