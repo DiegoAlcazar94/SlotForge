@@ -3,9 +3,10 @@
 //   --seed      generador con semilla: el mismo resultado en cada ejecución (para CI)
 //   --min/--max sale con error si el RTP total queda fuera de ese rango, en %
 // Incluye juego base, Scatter, free spins (10 tiradas ×2, sin retrigger) y minijuego de bonus.
-import { buildWeightedPool, getRandomSymbol } from '../src/SymbolMap.js';
-import { WinChecker } from '../src/WinChecker.js';
-import { bonusPool, resolveBonusSpin, BONUS_REELS, BONUS_ROWS, BONUS_SPINS } from '../src/BonusGameRules.js';
+// Juega con el mismo motor que el navegador (SpinEngine.js): tiras de carrete incluidas.
+import { spinBaseGame, spinBonusGame } from '../src/SpinEngine.js';
+import { BONUS_SPINS } from '../src/BonusGameRules.js';
+import { setRandomSource, seededRandom } from '../src/Rng.js';
 import { WIN_TIERS } from '../src/BigWinScreen.js';
 
 const args   = process.argv.slice(2);
@@ -13,38 +14,14 @@ const option = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? Nu
 const N      = Number(args[0]) || 2_000_000;
 const SEED   = option('seed'), MIN = option('min'), MAX = option('max');
 
-// sfc32: generador pequeño y de buena calidad. Sustituye a Math.random solo en este
-// proceso, así los módulos del juego sacan siempre la misma secuencia.
-function sfc32(seed) {
-  let a = 0x9E3779B9, b = 0x243F6A88, c = 0xB7E15162, d = seed >>> 0;
-  const next = () => {
-    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
-    const t = (a + b) | 0;
-    a = b ^ (b >>> 9);
-    b = (c + (c << 3)) | 0;
-    c = (c << 21) | (c >>> 11);
-    d = (d + 1) | 0;
-    const r = (t + d) | 0;
-    c = (c + r) | 0;
-    return (r >>> 0) / 4294967296;
-  };
-  for (let i = 0; i < 15; i++) next();   // descarta el arranque, poco aleatorio
-  return next;
-}
-if (SEED !== undefined) Math.random = sfc32(SEED);
-const BET = 9, FREE_SPINS = 10, FS_MULT = 2;
-const pool = buildWeightedPool(), wc = new WinChecker();
+if (SEED !== undefined) setRandomSource(seededRandom(SEED));
 
-const grid = (reels, rows, from) =>
-  Array.from({ length: reels }, () => Array.from({ length: rows }, () => getRandomSymbol(from)));
-const spin = () => grid(5, 3, pool);
-const pay  = (mx, mult) =>
-  (wc.check(mx, BET).reduce((a, w) => a + w.payout, 0) + (wc.checkScatter(mx, BET)?.payout ?? 0)) * mult;
+const BET = 9, FREE_SPINS = 10, FS_MULT = 2;
 
 function playBonusGame() {
   let won = 0, multiplier = 1;
   for (let s = 0; s < BONUS_SPINS; s++) {
-    const result = resolveBonusSpin(grid(BONUS_REELS, BONUS_ROWS, bonusPool), multiplier, BET);
+    const result = spinBonusGame(multiplier, BET);
     won += result.total;
     multiplier = result.multiplier;
   }
@@ -54,18 +31,18 @@ function playBonusGame() {
 let base = 0, fs = 0, mini = 0, hits = 0, freeSpins = 0, bonuses = 0;
 const tierHits = WIN_TIERS.map(() => 0); // tiradas base que llegan a cada umbral
 for (let i = 0; i < N; i++) {
-  const mx = spin();
-  const win = pay(mx, 1);
+  const spin = spinBaseGame(BET);
+  const win  = spin.total;
   base += win;
   if (win > 0) hits++;
   WIN_TIERS.forEach((t, j) => { if (win >= t.threshold * BET) tierHits[j]++; });
-  if (wc.checkBonus(mx)) {
+  if (spin.bonus) {
     bonuses++;
     mini += playBonusGame();
   }
-  if (wc.checkScatter(mx)) {
+  if (spin.freeSpins) {
     freeSpins++;
-    for (let f = 0; f < FREE_SPINS; f++) fs += pay(spin(), FS_MULT);
+    for (let f = 0; f < FREE_SPINS; f++) fs += spinBaseGame(BET, { multiplier: FS_MULT, inFreeSpins: true }).total;
   }
 }
 
