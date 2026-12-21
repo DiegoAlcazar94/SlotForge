@@ -3,6 +3,8 @@
 A browser-based 5-reel slot machine built with **PixiJS** and vanilla JavaScript —
 designed to replicate the core mechanics and visual standards of real-world iGaming terminals.
 
+![Gameplay: a spin with three Bonus symbols opens the 3-reel Bonus Game, where the multiplier grows](docs/screenshots/gameplay.gif)
+
 ![Base game: 5×3 reels with a winning payline highlighted](docs/screenshots/base-game.jpg)
 
 | Super Win | Free Spins |
