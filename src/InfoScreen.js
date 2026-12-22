@@ -33,6 +33,7 @@ export class InfoScreen {
       ['PAYLINES',             this._pagePaylines],
       ['BONUS GAME',           this._pageBonusGame],
       ['FREE SPINS & BIG WINS', this._pageFeatures],
+      ['RESPONSIBLE GAMING',   this._pageResponsible],
     ];
 
     this.container = new PIXI.Container();
@@ -292,6 +293,19 @@ export class InfoScreen {
       );
     });
     return y + img + 40;
+  }
+
+  _pageResponsible(c, w) {
+    const blocks = [
+      ['SESSION',       'The bar at the top shows how long you have been playing and your net result (won minus staked). Tap it to open the responsible gaming settings or end the session.'],
+      ['TIME REMINDER', 'Every 15, 30 or 60 minutes the game stops before the next paid spin and shows your session so far.'],
+      ['LOSS LIMIT',    'No paid spin can take your session losses past the limit you set. During a session it can only be lowered.'],
+      ['AUTO',          'Autoplay stops by itself after a win of the size you choose, when the balance runs out or when the next spin would pass the loss limit.'],
+      ['STRICT MODE',   'Add ?market=strict to the address to play with stricter rules, based on UK slot design rules: no autoplay and at least 2.5 seconds between spins.'],
+    ];
+    let y = 0;
+    for (const [heading, body] of blocks) y = this._block(c, heading, body, 0, y, w) + this.fs * 0.8;
+    return y - this.fs * 0.8;
   }
 
   _pageFeatures(c, w) {
