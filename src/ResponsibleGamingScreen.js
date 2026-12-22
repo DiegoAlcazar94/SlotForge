@@ -217,7 +217,8 @@ export class ResponsibleGamingScreen {
   }
 
   _button(label, x, y, width, onPress, color) {
-    const h = label.length > 2 ? 52 : width;
+    const icon = label.length === 1;   // ✕ ◀ ▶: botón cuadrado
+    const h = icon ? width : 52;
     const btn = new PIXI.Container();
     btn.name = label;   // para localizarlo en las pruebas (slotDebug.bounds)
     btn.position.set(x, y);
@@ -228,7 +229,7 @@ export class ResponsibleGamingScreen {
     bg.lineStyle(2, color);
     bg.drawRoundedRect(-width / 2, -h / 2, width, h, 12);
     bg.endFill();
-    btn.addChild(bg, this._text(label, 0, 0, { font: BOLD, size: label.length > 2 ? 18 : h * 0.42, color, anchor: [0.5, 0.5] }));
+    btn.addChild(bg, this._text(label, 0, 0, { font: BOLD, size: icon ? h * 0.42 : 18, color, anchor: [0.5, 0.5] }));
     btn.on('pointerdown', onPress);
     btn.on('pointerover', () => { bg.tint = 0xccccff; });
     btn.on('pointerout',  () => { bg.tint = 0xffffff; });

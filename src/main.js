@@ -15,7 +15,7 @@ import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
 import { Session } from './Session.js';
 import { SessionBar } from './SessionBar.js';
-import { normalizeSettings, realityCheckDue } from './ResponsibleGaming.js';
+import { normalizeSettings, realityCheckDue, wouldExceedLossLimit } from './ResponsibleGaming.js';
 import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
@@ -755,6 +755,11 @@ function _onSpin() {
 // Comprobaciones de juego responsable antes de una tirada pagada. Si hay que avisar,
 // la tirada no se hace y el AUTO espera a que el jugador elija en la ventana.
 function _responsibleGamingAllows() {
+  if (wouldExceedLossLimit(rgSettings, session.net, bet)) {
+    _stopAuto();
+    rgScreen.showLossLimit();
+    return false;
+  }
   if (realityCheckDue(rgSettings, session.elapsedMs, lastRealityCheckMs)) {
     lastRealityCheckMs = session.elapsedMs;
     rgScreen.showRealityCheck(() => _scheduleAutoSpin(400));
@@ -896,6 +901,7 @@ if (DEBUG) {
     n: [['bonus','A','J'], ['Q','K','10'], ['bonus','Q','J'], ['K','10','Q'], ['bonus','J','10']],
     f: [['scatter','A','J'], ['Q','K','10'], ['scatter','Q','J'], ['K','10','Q'], ['scatter','J','10']],
     m: [['scatter','A','bonus'], ['Q','K','10'], ['scatter','Q','bonus'], ['K','10','Q'], ['scatter','J','bonus']],
+    l: [['A','K','Q'],     ['J','10','A'], ['K','Q','J'],     ['10','A','K'], ['Q','J','10']],   // sin premio
     w: [['A','4','J'],     ['Q','4','10'], ['K','4','J'],     ['K','4','Q'], ['J','4','10']],
   };
   window.slotDebug = {
