@@ -13,6 +13,8 @@ import { FreeSpinsManager } from './FreeSpinsManager.js';
 import { BigWinScreen, WIN_TIERS } from './BigWinScreen.js';
 import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
+import { Session } from './Session.js';
+import { SessionBar } from './SessionBar.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
@@ -88,6 +90,7 @@ let bet            = BET_STEPS[betIndex];
 let isSpinning     = false;
 let autoPlaying    = false;
 let autoSpinsLeft  = 0;
+const session      = new Session();   // empieza de nuevo al pulsar PLAY NOW
 
 // ── MODO DEBUG (?debug en la URL) ─────────────────────────
 // Permite forzar el resultado de la próxima tirada para probar casos raros.
@@ -473,6 +476,12 @@ demoBadge.addChild(demoBadgeBg, demoBadgeTxt);
 demoBadge.position.set(14, 12);
 app.stage.addChild(demoBadge);
 
+// ── 9. BARRA DE SESIÓN ────────────────────────────────────
+// Tiempo jugado y resultado neto, a la derecha del aviso de demo
+const sessionBar = new SessionBar(app, session);
+const SESSION_X  = 14 + demoBadge.width + 10;
+sessionBar.container.position.set(SESSION_X, 12);
+
 // ── GRUPOS DEL PANEL ──────────────────────────────────────
 const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
 const betGroup     = _group([betLabel, huecoSprite, betText, lessContainer, addContainer], BET_CENTER_X, PANEL_MID_Y);
@@ -483,6 +492,7 @@ const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicT
 const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
 const infoGroup    = _group([infoBtn], INFO_X, INFO_Y);
 const demoGroup    = _group([demoBadge], 14, 12);
+const sessionGroup = _group([sessionBar.container], SESSION_X, 12);
 
 // Panel de piedra en vertical: se estira por el centro y conserva los bordes
 const bannerPortrait = new PIXI.NineSlicePlane(PIXI.Texture.from('src/Assets/Symbols/BannerInferior.png'), 130, 100, 130, 100);
@@ -496,6 +506,8 @@ app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
 app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container);
+// Aviso de demo y barra de sesión, por encima de todo: siempre a la vista
+app.stage.addChild(demoGroup, sessionGroup);
 
 const infoScreen = new InfoScreen(app, {
   reels:       REEL_COUNT,
@@ -582,14 +594,17 @@ function _applyLayout(next) {
     _place(soundGroup,   W - 114,     panelTop + 66,  1.4);
     _place(infoGroup,    W - 378,     panelTop + 66,  1.25);
     _place(demoGroup,    18,          16,             1.35);
+    sessionBar.setAlign('right');
+    _place(sessionGroup, W - 18,      16,             1.35);
     _place(betGroup,     W / 2 - 225, panelTop + 245, 1.1);
     _place(spinGroup,    W / 2,       panelTop + 250, 1.2);
     _place(autoGroup,    W / 2 + 235, panelTop + 180, 1.1);
     _place(spinsGroup,   W / 2 + 235, panelTop + 310, 1.35);
   } else {
     for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, 0, 0);
+    sessionBar.setAlign('left');
     girl1Box.visible = girl2Box.visible = true;
-    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup, demoGroup]) {
+    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup, demoGroup, sessionGroup]) {
       _place(group, group.home.x, group.home.y);
     }
   }
@@ -605,6 +620,18 @@ function _applyLayout(next) {
 new ScaleManager(app, APP_WIDTH, APP_HEIGHT, _applyLayout);
 
 // ── LÓGICA ────────────────────────────────────────────────
+
+// Todo movimiento de saldo pasa por aquí: así la sesión cuenta lo mismo que el saldo
+function _debit(amount) {
+  balance          = roundCredits(balance - amount);
+  balanceText.text = formatCredits(balance);
+  session.stake(amount);
+}
+function _credit(amount) {
+  balance          = roundCredits(balance + amount);
+  balanceText.text = formatCredits(balance);
+  session.win(amount);
+}
 
 // Sube o baja un escalón en BET_STEPS. No se puede subir a una apuesta mayor
 // que el saldo; bajar siempre está permitido (para poder seguir jugando).
@@ -666,10 +693,7 @@ function _onSpin() {
   _renderInfoBtn();
   reelsStopped = 0;
 
-  if (!inFreeSpins) {
-    balance          = roundCredits(balance - bet);
-    balanceText.text = formatCredits(balance);
-  }
+  if (!inFreeSpins) _debit(bet);
 
   // El resultado se decide aquí, antes de que se mueva nada: los carretes solo lo muestran
   const options = { multiplier: inFreeSpins ? freeSpinsManager.getMultiplier() : 1, inFreeSpins };
@@ -714,8 +738,7 @@ function _showResult(result) {
   spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');
 
   if (total > 0) {
-    balance          = roundCredits(balance + total);
-    balanceText.text = formatCredits(balance);
+    _credit(total);
     if (inFreeSpins) freeSpinsManager.addWin(total);
 
     winAnimator.celebrateGirls();
@@ -769,8 +792,7 @@ function _startBonusGame(onDone) {
   soundManager.playBonusTrigger();
   _setBonusGameMode(true);
   setTimeout(() => bonusGame.play(bet, won => {
-    balance          = roundCredits(balance + won);
-    balanceText.text = formatCredits(balance);
+    _credit(won);
     _setBonusGameMode(false);
     onDone();
   }), 900);
@@ -839,7 +861,7 @@ if (DEBUG) {
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
     bounds() {
       const parts = { machine, girl1Box, girl2Box, balanceGroup, betGroup, lessContainer, addContainer, spinContainer, autoContainer,
-        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, demoBadge };
+        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, demoBadge, sessionBar: sessionBar.container };
       if (currentScreen === 'start') {
         const [startMusic, startSound] = [...audioToggles].slice(-2);
         Object.assign(parts, { startMusic, startSound });
@@ -889,6 +911,7 @@ if (DEBUG) {
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
+      session: { elapsedMs: session.elapsedMs, staked: session.staked, won: session.won, net: session.net, spins: session.spins },
       inBonusGame,
       bonusGameVisible: bonusGame.container.visible,
       bonusGameSpinsLeft: bonusGame.spinsLeft,
@@ -911,6 +934,7 @@ const loadingScreen = new LoadingScreen(app, APP_WIDTH, APP_HEIGHT, () => {
   introScreen = new StartScreen(app, APP_WIDTH, APP_HEIGHT, () => {
     currentScreen = 'game';
     introScreen = null;
+    session.reset();             // la sesión empieza al entrar en el juego
     soundManager.startMusic();   // dentro del clic en PLAY NOW: el navegador permite el audio
     console.log('ready');
   }, [_makeMusicToggle(), _makeSoundToggle()]);
