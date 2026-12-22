@@ -61,3 +61,9 @@ test('el RTP exacto del juego está entre el 95,5% y el 96,5%', () => {
   const { total } = parSheet().rtp;
   assert.ok(total >= 0.955 && total <= 0.965, `RTP ${(100 * total).toFixed(3)}%`);
 });
+
+test('docs/PAR.md está al día con las tiras y los premios', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { renderPar, PAR_PATH } = await import('../tools/par-sheet.mjs');
+  assert.equal(readFileSync(PAR_PATH, 'utf8'), renderPar(), 'regenerar con: npm run par');
+});
