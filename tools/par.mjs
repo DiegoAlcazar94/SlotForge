@@ -52,3 +52,54 @@ export function lineStats(strips = BASE_STRIPS, symbols = SYMBOLS) {
 
   return { rtp, hit, byWin };
 }
+
+/**
+ * Cuántos símbolos 'id' se ven en toda la pantalla: probabilidad de 0, 1, 2…
+ * Se cuenta por carrete (recorriendo sus paradas) y se combinan los carretes por convolución.
+ */
+export function countDistribution(strips, id, rows = 3) {
+  let total = [1];
+  for (const strip of strips) {
+    const reel = [];
+    for (let stop = 0; stop < strip.length; stop++) {
+      let n = 0;
+      for (let row = 0; row < rows; row++) if (strip[(stop + row) % strip.length].id === id) n++;
+      reel[n] = (reel[n] ?? 0) + 1 / strip.length;
+    }
+    const next = Array(total.length + reel.length - 1).fill(0);
+    total.forEach((p, a) => reel.forEach((q = 0, b) => { next[a + b] += p * q; }));
+    total = next;
+  }
+  return total;
+}
+
+/** Scatter: probabilidad de cada número de Scatter, RTP que paga y probabilidad de free spins. */
+export function scatterStats(strips = BASE_STRIPS) {
+  const dist    = countDistribution(strips, 'scatter');
+  const payout  = SYMBOLS.find(s => s.id === 'scatter').payout;
+  let rtp = 0, trigger = 0;
+  dist.forEach((p, n) => {
+    if (n < 3) return;
+    trigger += p;
+    rtp     += p * payout[Math.min(n, 5)];
+  });
+  return { dist, rtp, trigger };
+}
+
+/** Bonus: probabilidad de cada número de Bonus y de abrir el minijuego (3 o más). */
+export function bonusTriggerStats(strips = BASE_STRIPS) {
+  const dist = countDistribution(strips, 'bonus');
+  return { dist, trigger: dist.slice(3).reduce((a, p) => a + p, 0) };
+}
+
+export const FREE_SPINS = 10, FREE_SPINS_MULTIPLIER = 2;
+
+/**
+ * Free spins: 10 tiradas ×2 sin minijuego ni retrigger, así que cada una vale
+ * 2 × (líneas + Scatter) de una tirada normal.
+ */
+export function freeSpinsStats(lines = lineStats(), scatter = scatterStats()) {
+  const perSpin = FREE_SPINS_MULTIPLIER * (lines.rtp + scatter.rtp);
+  const award   = FREE_SPINS * perSpin;              // premio medio, × apuesta
+  return { award, rtp: scatter.trigger * award };
+}
