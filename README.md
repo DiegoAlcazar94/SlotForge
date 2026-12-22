@@ -44,7 +44,8 @@ all running inside a single HTML5 canvas, with no build step.
 - Big / Mega / Super Win celebration screens with coin counter (click to skip)
 - Autoplay (10 / 25 / 50 / 100 spins), resumes after the bonus, stops when balance runs out
 - Fixed bet ladder (1 – 500) with balance checks
-- Paytable tuned to ~96% RTP, verified with a Monte Carlo simulator
+- Paytable tuned to 96.13% RTP, worked out exactly from the reel strips ([PAR sheet](docs/PAR.md))
+  and checked with a Monte Carlo simulator
 
 **Responsible gaming**
 - Session bar always on screen: time played and net result (won minus staked)
@@ -70,6 +71,7 @@ all running inside a single HTML5 canvas, with no build step.
 **Developer tools**
 - Debug mode to force spin outcomes (`?debug`, see below)
 - RTP simulator that runs the real game modules in Node
+- PAR sheet generator with the exact RTP, hit frequencies and feature odds
 - Unit tests for wins, bonus rules and paytable, and a CI check that keeps the RTP at 95.5–96.5%
 
 ---
@@ -114,10 +116,13 @@ SlotForge/
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
 │   ├── rtp-sim.mjs          # Monte Carlo RTP simulator (Node), using the spin engine
+│   ├── par.mjs              # Exact RTP from the reel strips, no randomness
+│   ├── par-sheet.mjs        # Writes docs/PAR.md
 │   └── make-strips.mjs      # Generates ReelStrips.js from the symbol weights
 ├── tests/                   # Unit tests (node --test)
 ├── .github/workflows/       # CI: tests + RTP check
 ├── package.json             # npm scripts only, no dependencies
+├── docs/PAR.md              # PAR sheet (generated)
 └── docs/screenshots/        # README images
 ```
 
@@ -166,6 +171,7 @@ Node 20 or newer, no dependencies to install:
 ```bash
 npm test             # unit tests: wins, Bonus Game, paytable, reel strips, spin engine, responsible gaming
 npm run rtp:check    # 10M spins with a fixed seed, fails outside 95.5% – 96.5%
+npm run par          # rewrites docs/PAR.md; a test fails if it is out of date
 ```
 GitHub Actions runs both on every push to `main` and every pull request.
 
@@ -225,10 +231,17 @@ including horizontal, diagonal, and V-shaped patterns.
 **Hit rate** — ~23% of base-game spins win, and every win pays more than the bet
 (the smallest is 1.33×).
 
-**RTP** — ~96% (base game ~76.5% + Bonus Game ~17% + free spins ~3%), measured over 40M simulated spins.
-Re-run it after changing the paytable with:
+**RTP** — 96.13% exactly: line wins 75.86% + Scatter 0.42% + free spins 2.85% +
+Bonus Game 17.00%. It is worked out from the reel strips without simulation: every
+stop is equally likely and the reels are independent, so it is enough to go through
+the 12⁵ symbol combinations of one line, combine the Scatter and Bonus counts of each
+reel, and play every stop of the Bonus Game reels. The [PAR sheet](docs/PAR.md) has the
+full breakdown. A test checks the exact figures against a full run over every stop of
+small strips, and the Monte Carlo simulator agrees (96.16% over 10M spins).
+After changing the paytable or the strips:
 ```bash
-node tools/rtp-sim.mjs 5000000
+npm run par                    # exact figures, rewrites docs/PAR.md
+node tools/rtp-sim.mjs 5000000 # hit rate, Big Win frequency
 ```
 
 ---
@@ -247,6 +260,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] 3-reel Bonus Game
 - [x] Unit tests and CI with an RTP check
 - [x] Responsible gaming tools and a strict mode
+- [x] PAR sheet with the exact RTP
 
 ---
 
