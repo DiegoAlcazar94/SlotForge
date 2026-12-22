@@ -15,6 +15,8 @@ import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
 import { Session } from './Session.js';
 import { SessionBar } from './SessionBar.js';
+import { normalizeSettings } from './ResponsibleGaming.js';
+import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
@@ -452,7 +454,7 @@ infoBtn.on('pointerout',  () => { infoBtnBg.tint = 0xFFFFFF; });
 
 // Solo con el juego parado: si no, la ventana taparía tiradas y premios
 function _canOpenInfo() {
-  return !isSpinning && !autoPlaying && !_inFeature();
+  return !isSpinning && !autoPlaying && !_inFeature() && !infoScreen.isOpen() && !rgScreen.isOpen();
 }
 function _renderInfoBtn() {
   const usable = _canOpenInfo();
@@ -482,6 +484,33 @@ const sessionBar = new SessionBar(app, session);
 const SESSION_X  = 14 + demoBadge.width + 10;
 sessionBar.container.position.set(SESSION_X, 12);
 
+// ── 10. JUEGO RESPONSABLE ─────────────────────────────────
+// Al tocar la barra de sesión se abren los ajustes. Se guardan entre visitas.
+const RG_PREFS_KEY = 'slotforge.rg';
+let rgSettings = normalizeSettings((() => {
+  try { return JSON.parse(localStorage.getItem(RG_PREFS_KEY)); } catch { return null; }
+})());
+
+const rgScreen = new ResponsibleGamingScreen(app, {
+  session,
+  getSettings: () => rgSettings,
+  setSettings(next) {
+    rgSettings = normalizeSettings(next);
+    try { localStorage.setItem(RG_PREFS_KEY, JSON.stringify(rgSettings)); } catch { /* sin localStorage */ }
+  },
+  onEndSession() {
+    _stopAuto();
+    rgScreen.showSessionEnd();
+  },
+  onNewSession() {
+    session.reset();
+  },
+});
+
+sessionBar.container.eventMode = 'static';
+sessionBar.container.cursor    = 'pointer';
+sessionBar.container.on('pointerdown', () => { if (_canOpenInfo()) rgScreen.openPanel(); });
+
 // ── GRUPOS DEL PANEL ──────────────────────────────────────
 const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
 const betGroup     = _group([betLabel, huecoSprite, betText, lessContainer, addContainer], BET_CENTER_X, PANEL_MID_Y);
@@ -505,7 +534,7 @@ app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
 // por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
-app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container);
+app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container, rgScreen.container);
 // Aviso de demo y barra de sesión, por encima de todo: siempre a la vista
 app.stage.addChild(demoGroup, sessionGroup);
 
@@ -614,6 +643,7 @@ function _applyLayout(next) {
   _placeScreen(bigWinScreen.container);
   bonusGame.setLayout(layout);
   infoScreen.setLayout(layout);
+  rgScreen.setLayout(layout);
   if (introScreen) _placeScreen(introScreen.container, 1.15);
 }
 
@@ -866,6 +896,13 @@ if (DEBUG) {
         const [startMusic, startSound] = [...audioToggles].slice(-2);
         Object.assign(parts, { startMusic, startSound });
       }
+      if (rgScreen.isOpen()) {
+        rgScreen.container.children[1]?.children.forEach(function find(o) {
+          if (o.name) parts[`rg:${o.name}`] = o;
+          o.children?.forEach(find);
+        });
+        if (rgScreen.closeBtn && !rgScreen.closeBtn.destroyed) parts.rgClose = rgScreen.closeBtn;
+      }
       if (infoScreen.isOpen()) Object.assign(parts, { infoClose: infoScreen.closeBtn, infoPrev: infoScreen.prevBtn, infoNext: infoScreen.nextBtn });
       return Object.fromEntries(Object.entries(parts).filter(([, o]) => o.visible).map(([name, o]) => {
         const b = o.getBounds();
@@ -911,6 +948,7 @@ if (DEBUG) {
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
+      rg: { ...rgSettings, open: rgScreen.isOpen() },
       session: { elapsedMs: session.elapsedMs, staked: session.staked, won: session.won, net: session.net, spins: session.spins },
       inBonusGame,
       bonusGameVisible: bonusGame.container.visible,
