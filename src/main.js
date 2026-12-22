@@ -15,7 +15,7 @@ import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
 import { Session } from './Session.js';
 import { SessionBar } from './SessionBar.js';
-import { normalizeSettings, realityCheckDue, wouldExceedLossLimit } from './ResponsibleGaming.js';
+import { normalizeSettings, realityCheckDue, wouldExceedLossLimit, shouldStopAutoOnWin } from './ResponsibleGaming.js';
 import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
@@ -663,6 +663,8 @@ function _credit(amount) {
   balance          = roundCredits(balance + amount);
   balanceText.text = formatCredits(balance);
   session.win(amount);
+  // Juego responsable: un premio grande para el AUTO (también en free spins y minijuego)
+  if (autoPlaying && shouldStopAutoOnWin(rgSettings, amount, bet)) _stopAuto();
 }
 
 // Sube o baja un escalón en BET_STEPS. No se puede subir a una apuesta mayor
