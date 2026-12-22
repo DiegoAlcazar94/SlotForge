@@ -46,6 +46,16 @@ all running inside a single HTML5 canvas, with no build step.
 - Fixed bet ladder (1 – 500) with balance checks
 - Paytable tuned to ~96% RTP, verified with a Monte Carlo simulator
 
+**Responsible gaming**
+- Session bar always on screen: time played and net result (won minus staked)
+- Settings window opened from the bar, with the session summary and END SESSION
+- Time reminder every 15 / 30 / 60 minutes that pauses play and autoplay
+- Session loss limit: no paid spin can take losses past it, and it can only be lowered mid-session
+- Autoplay stops on a win of 10× / 25× / 50× the bet, if chosen
+- Strict mode (`?market=strict`), modelled on UK slot design rules: no autoplay
+  and at least 2.5 s between spins
+- Settings remembered between visits
+
 **Presentation**
 - Custom dinosaur-themed sprite artwork, animated characters on wins
 - Payline highlights, pulsing symbols and particle effects
@@ -90,11 +100,16 @@ SlotForge/
 │   ├── FreeSpinsManager.js  # Free spins intro, HUD and summary
 │   ├── BonusGameRules.js    # 3-reel bonus game: symbols, paylines, multiplier
 │   ├── BonusGame.js         # 3-reel bonus game screen
+│   ├── Session.js           # Session totals: time, staked, won, net
+│   ├── SessionBar.js        # Time and net bar at the top of the screen
+│   ├── ResponsibleGaming.js # Time reminder, loss limit and autoplay stop rules
+│   ├── ResponsibleGamingScreen.js # Settings, reminder, limit and session-end windows
+│   ├── Markets.js           # Standard / strict rules (autoplay, time between spins)
 │   ├── SoundManager.js      # Synthetic SFX and background music (Web Audio)
 │   ├── Credits.js           # Rounding and formatting of credit amounts
 │   ├── LoadingScreen.js     # Loading screen
 │   ├── StartScreen.js       # "Play now" screen
-│   ├── InfoScreen.js        # Info window (rules, paytable, paylines)
+│   ├── InfoScreen.js        # Info window (rules, paytable, paylines, responsible gaming)
 │   ├── ScaleManager.js      # Responsive scaling, landscape / portrait choice
 │   └── Assets/Symbols/      # Sprites: symbols, buttons, frame, win banners
 ├── tools/
@@ -124,6 +139,9 @@ Install the "Live Server" extension and click "Go Live"
 
 3. Open `http://localhost:8000` in your browser
 
+Add `?market=strict` to the address (for example `http://localhost:8000/?market=strict`)
+to play in strict mode.
+
 Or play the hosted version on [GitHub Pages](https://diegoalcazar94.github.io/SlotForge/).
 
 ### Debug mode
@@ -137,15 +155,16 @@ Open `http://localhost:8000/?debug` and press a key to force the result of the n
 | `F` | Free spins            |
 | `M` | Bonus Game + free spins |
 | `W` | Super Win             |
+| `L` | No win                |
 
-`window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)` and `state()`
+`window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)`, `skipMinutes(n)`, `lastResult()` and `state()`
 for automated testing. Without `?debug` none of this is active.
 
 ### Tests
 
 Node 20 or newer, no dependencies to install:
 ```bash
-npm test             # unit tests: line wins, Wild, Scatter, Bonus Game, paytable
+npm test             # unit tests: wins, Bonus Game, paytable, reel strips, spin engine, responsible gaming
 npm run rtp:check    # 10M spins with a fixed seed, fails outside 95.5% – 96.5%
 ```
 GitHub Actions runs both on every push to `main` and every pull request.
@@ -227,6 +246,7 @@ node tools/rtp-sim.mjs 5000000
 - [x] Mobile portrait layout
 - [x] 3-reel Bonus Game
 - [x] Unit tests and CI with an RTP check
+- [x] Responsible gaming tools and a strict mode
 
 ---
 
