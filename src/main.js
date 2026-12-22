@@ -15,7 +15,7 @@ import { BonusGame } from './BonusGame.js';
 import { InfoScreen } from './InfoScreen.js';
 import { Session } from './Session.js';
 import { SessionBar } from './SessionBar.js';
-import { normalizeSettings } from './ResponsibleGaming.js';
+import { normalizeSettings, realityCheckDue } from './ResponsibleGaming.js';
 import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
@@ -93,6 +93,7 @@ let isSpinning     = false;
 let autoPlaying    = false;
 let autoSpinsLeft  = 0;
 const session      = new Session();   // empieza de nuevo al pulsar PLAY NOW
+let lastRealityCheckMs = 0;           // tiempo de sesión del último aviso de tiempo
 
 // ── MODO DEBUG (?debug en la URL) ─────────────────────────
 // Permite forzar el resultado de la próxima tirada para probar casos raros.
@@ -504,6 +505,7 @@ const rgScreen = new ResponsibleGamingScreen(app, {
   },
   onNewSession() {
     session.reset();
+    lastRealityCheckMs = 0;
   },
 });
 
@@ -715,8 +717,12 @@ function _onAutoPlay() {
 }
 
 function _onSpin() {
-  if (isSpinning || inBonusGame) return;
+  if (isSpinning || inBonusGame || rgScreen.isOpen()) return;
   if (!inFreeSpins && balance < bet) return;
+  if (!inFreeSpins && !_responsibleGamingAllows()) {
+    spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');   // la ventana tapa el pointerup
+    return;
+  }
 
   winAnimator.clear();
   isSpinning   = true;
@@ -744,6 +750,17 @@ function _onSpin() {
       }, result.stops ? { stop: result.stops[i] } : { symbols: result.matrix[i] });
     }, i * 150);
   });
+}
+
+// Comprobaciones de juego responsable antes de una tirada pagada. Si hay que avisar,
+// la tirada no se hace y el AUTO espera a que el jugador elija en la ventana.
+function _responsibleGamingAllows() {
+  if (realityCheckDue(rgSettings, session.elapsedMs, lastRealityCheckMs)) {
+    lastRealityCheckMs = session.elapsedMs;
+    rgScreen.showRealityCheck(() => _scheduleAutoSpin(400));
+    return false;
+  }
+  return true;
 }
 
 // Con los carretes ya parados: premios, celebración y lo que active la tirada
@@ -886,6 +903,8 @@ if (DEBUG) {
     scenario(key) { forcedResult = SCENARIOS[key]; },
     // Próximas tiradas del minijuego: lista de matrices de 3 columnas × 3 ids
     forceBonusGame(matrices) { bonusGame.forceSpins(matrices); },
+    // Adelanta el reloj de la sesión, para probar el aviso de tiempo sin esperar
+    skipMinutes(minutes) { session.startedAt -= minutes * 60_000; },
     screen: () => currentScreen,
     layout: () => layout,
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
@@ -948,7 +967,7 @@ if (DEBUG) {
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
-      rg: { ...rgSettings, open: rgScreen.isOpen() },
+      rg: { ...rgSettings, open: rgScreen.isOpen(), lastRealityCheckMs },
       session: { elapsedMs: session.elapsedMs, staked: session.staked, won: session.won, net: session.net, spins: session.spins },
       inBonusGame,
       bonusGameVisible: bonusGame.container.visible,
