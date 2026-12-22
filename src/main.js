@@ -17,6 +17,7 @@ import { Session } from './Session.js';
 import { SessionBar } from './SessionBar.js';
 import { normalizeSettings, realityCheckDue, wouldExceedLossLimit, shouldStopAutoOnWin } from './ResponsibleGaming.js';
 import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
+import { marketFromQuery, canStartSpin } from './Markets.js';
 import { roundCredits, formatCredits } from './Credits.js';
 
 const APP_WIDTH   = 1392;
@@ -94,6 +95,8 @@ let autoPlaying    = false;
 let autoSpinsLeft  = 0;
 const session      = new Session();   // empieza de nuevo al pulsar PLAY NOW
 let lastRealityCheckMs = 0;           // tiempo de sesión del último aviso de tiempo
+const market       = marketFromQuery(location.search);   // ?market=strict: reglas más estrictas
+let lastSpinStartMs = null;           // para el tiempo mínimo entre tiradas
 
 // ── MODO DEBUG (?debug en la URL) ─────────────────────────
 // Permite forzar el resultado de la próxima tirada para probar casos raros.
@@ -518,7 +521,19 @@ const balanceGroup = _group([balanceLabel, balanceText], BAL_X, PANEL_MID_Y);
 const betGroup     = _group([betLabel, huecoSprite, betText, lessContainer, addContainer], BET_CENTER_X, PANEL_MID_Y);
 const spinGroup    = _group([spinContainer], APP_WIDTH / 2, spinContainer.y + SPIN_BTN_SIZE / 2);
 const autoGroup    = _group([autoContainer], AUTO_X + 53, autoContainer.y + 55);
+
+// Modo estricto: sin autoplay. En el hueco del botón AUTO, un rótulo que lo explica.
+if (!market.autoplay) {
+  autoContainer.visible = false;
+  const strictLabel = new PIXI.Text('STRICT MODE\nno autoplay\nmin. 2.5 s per spin', {
+    fontFamily: 'Arial Black', fontSize: 13, fill: 0xaaaaff, align: 'center', lineHeight: 19, letterSpacing: 1,
+  });
+  strictLabel.anchor.set(0.5);
+  strictLabel.position.set(AUTO_X + 53, autoContainer.y + 55);
+  autoGroup.addChild(strictLabel);
+}
 const spinsGroup   = _group([spinsLabel, arrowLeft, spinCountTxt, arrowRight], SPINS_X, PANEL_MID_Y);
+spinsGroup.visible = market.autoplay;
 const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicToggle.y + AUDIO_BTN_H / 2);
 const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
 const infoGroup    = _group([infoBtn], INFO_X, INFO_Y);
@@ -704,6 +719,7 @@ function _scheduleAutoSpin(delay) {
 
 // Con el AUTO en marcha, el botón siempre lo para (también durante los bonus).
 function _onAutoPlay() {
+  if (!market.autoplay) return;
   if ((isSpinning || _inFeature()) && !autoPlaying) return;
   if (autoPlaying) {
     _stopAuto();
@@ -725,6 +741,8 @@ function _onSpin() {
     spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');   // la ventana tapa el pointerup
     return;
   }
+  if (!inFreeSpins && !canStartSpin(market, performance.now(), lastSpinStartMs)) return;
+  if (!inFreeSpins) lastSpinStartMs = performance.now();
 
   winAnimator.clear();
   isSpinning   = true;
@@ -975,6 +993,7 @@ if (DEBUG) {
       resolveCount,
       freeSpinsOverlay: freeSpinsManager.overlay.visible,
       freeSpinsHud: freeSpinsManager.hud.visible,
+      market: market.id,
       rg: { ...rgSettings, open: rgScreen.isOpen(), lastRealityCheckMs },
       session: { elapsedMs: session.elapsedMs, staked: session.staked, won: session.won, net: session.net, spins: session.spins },
       inBonusGame,
