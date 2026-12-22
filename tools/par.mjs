@@ -5,7 +5,9 @@
 // cualquier fila de un carrete sale con la frecuencia que tiene en su tira, y los
 // carretes son independientes entre sí. Con eso basta recorrer las 12^5
 // combinaciones de símbolos de una línea, en lugar de las ~751M paradas posibles.
-import { BASE_STRIPS } from '../src/ReelStrips.js';
+import { BASE_STRIPS, BONUS_STRIPS } from '../src/ReelStrips.js';
+import { matrixAt } from '../src/SpinEngine.js';
+import { resolveBonusSpin, BONUS_ROWS, BONUS_SPINS, BONUS_PAYLINES } from '../src/BonusGameRules.js';
 import { SYMBOLS } from '../src/SymbolMap.js';
 import { WinChecker } from '../src/WinChecker.js';
 
@@ -102,4 +104,42 @@ export function freeSpinsStats(lines = lineStats(), scatter = scatterStats()) {
   const perSpin = FREE_SPINS_MULTIPLIER * (lines.rtp + scatter.rtp);
   const award   = FREE_SPINS * perSpin;              // premio medio, × apuesta
   return { award, rtp: scatter.trigger * award };
+}
+
+/**
+ * Minijuego, exacto: se recorren las 39^3 paradas de una tirada. Cada tirada s paga
+ * W_s × M_s, con M_s = 1 + B_1 + … + B_s (los Bonus de esa tirada ya cuentan).
+ * Como las tiradas son independientes, E[W_s × M_s] = E[W]·(1 + (s−1)·E[B]) + E[W·B].
+ */
+export function bonusGameStats(strips = BONUS_STRIPS, spins = BONUS_SPINS) {
+  const bet = BONUS_PAYLINES.length;              // apuesta por línea = 1: premios enteros
+  const [a, b, c] = strips.map(strip => strip.length);
+  const p = 1 / (a * b * c);
+  let eW = 0, eB = 0, eWB = 0, hit = 0;
+  for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) for (let k = 0; k < c; k++) {
+    const { multiplier, total } = resolveBonusSpin(matrixAt(strips, [i, j, k], BONUS_ROWS), 1, bet);
+    const B = multiplier - 1, W = total / multiplier / bet;   // W en múltiplos de la apuesta
+    eW += p * W; eB += p * B; eWB += p * W * B;
+    if (W > 0) hit += p;
+  }
+  let award = 0;
+  for (let s = 1; s <= spins; s++) award += eW * (1 + (s - 1) * eB) + eWB;
+  return { eW, eB, eWB, hit, award, finalMultiplier: 1 + spins * eB };
+}
+
+/** Todo junto: el RTP de cada parte y el total, en tanto por uno. */
+export function parSheet() {
+  const lines   = lineStats();
+  const scatter = scatterStats();
+  const bonus   = bonusTriggerStats();
+  const free    = freeSpinsStats(lines, scatter);
+  const game    = bonusGameStats();
+  const rtp = {
+    lines:     lines.rtp,
+    scatter:   scatter.rtp,
+    freeSpins: free.rtp,
+    bonusGame: bonus.trigger * game.award,
+  };
+  rtp.total = rtp.lines + rtp.scatter + rtp.freeSpins + rtp.bonusGame;
+  return { lines, scatter, bonus, free, game, rtp };
 }
