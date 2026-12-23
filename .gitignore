@@ -3,3 +3,8 @@
 
 # macOS
 .DS_Store
+
+# Dependencias y resultados de las pruebas de navegador
+node_modules/
+test-results/
+playwright-report/
