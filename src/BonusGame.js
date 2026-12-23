@@ -65,6 +65,7 @@ export class BonusGame {
     this.spinsLeft  = BONUS_SPINS;
     this.multiplier = 1;
     this.totalWon   = 0;
+    this.results    = [];   // cada tirada tal como la decidió el motor (para el historial)
     this._renderTexts();
 
     this.container.visible = true;
@@ -93,6 +94,7 @@ export class BonusGame {
       ? { stops: null, matrix: forced, ...resolveBonusSpin(forced, this.multiplier, this.bet) }
       : spinBonusGame(this.multiplier, this.bet);
     this.lastResult = result;
+    this.results.push(result);
 
     let stopped = 0;
     this.reels.forEach((reel, i) => {

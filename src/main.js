@@ -19,6 +19,7 @@ import { normalizeSettings, realityCheckDue, wouldExceedLossLimit, shouldStopAut
 import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { marketFromQuery, canStartSpin } from './Markets.js';
 import { roundCredits, formatCredits } from './Credits.js';
+import { GameHistory, verifyRound } from './GameHistory.js';
 
 const APP_WIDTH   = 1392;
 const APP_HEIGHT  = 768;
@@ -97,6 +98,12 @@ const session      = new Session();   // empieza de nuevo al pulsar PLAY NOW
 let lastRealityCheckMs = 0;           // tiempo de sesión del último aviso de tiempo
 const market       = marketFromQuery(location.search);   // ?market=strict: reglas más estrictas
 let lastSpinStartMs = null;           // para el tiempo mínimo entre tiradas
+
+// Historial de jugadas: las últimas rondas, guardadas entre visitas
+const HISTORY_KEY = 'slotforge.history';
+const history = new GameHistory((() => {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) ?? []; } catch { return []; }
+})());
 
 // ── MODO DEBUG (?debug en la URL) ─────────────────────────
 // Permite forzar el resultado de la próxima tirada para probar casos raros.
@@ -749,6 +756,7 @@ function _onSpin() {
   _renderInfoBtn();
   reelsStopped = 0;
 
+  const balanceBefore = balance;
   if (!inFreeSpins) _debit(bet);
 
   // El resultado se decide aquí, antes de que se mueva nada: los carretes solo lo muestran
@@ -759,6 +767,8 @@ function _onSpin() {
     ? { stops: null, ...evaluateBaseGame(forced.map(col => col.map(_symbolById)), bet, options) }
     : spinBaseGame(bet, options);
   lastResult = result;
+  if (inFreeSpins) history.addFreeSpin(result);
+  else             history.startRound({ bet, balanceBefore, result });
 
   reels.forEach((reel, i) => {
     setTimeout(() => {
@@ -864,6 +874,7 @@ function _startBonusGame(onDone) {
   soundManager.playBonusTrigger();
   _setBonusGameMode(true);
   setTimeout(() => bonusGame.play(bet, won => {
+    bonusGame.results.forEach(result => history.addBonusSpin(result));
     _credit(won);
     _setBonusGameMode(false);
     onDone();
@@ -881,6 +892,7 @@ function _resolveSpin(total, features, afterBigWin) {
       setTimeout(() => {
         soundManager.playFreeSpinComplete();
         freeSpinsManager.end(() => {
+          _endRound();
           _setFreeSpinsMode(false);
           _scheduleAutoSpin(800);
         });
@@ -896,7 +908,11 @@ function _resolveSpin(total, features, afterBigWin) {
   _countAutoSpin();   // si quedan tiradas, el AUTO sigue al acabar el bonus
   if (features.bonus) {
     winAnimator.highlightBonuses(features.bonus.positions);
-    _startBonusGame(() => (features.freeSpins ? _startFreeSpins() : _scheduleAutoSpin(800)));
+    _startBonusGame(() => {
+      if (features.freeSpins) { _startFreeSpins(); return; }
+      _endRound();
+      _scheduleAutoSpin(800);
+    });
     return;
   }
   if (features.freeSpins) {
@@ -905,7 +921,14 @@ function _resolveSpin(total, features, afterBigWin) {
   }
 
   // ── NORMAL AUTO-PLAY ──────────────────────────────────────
+  _endRound();
   _scheduleAutoSpin(afterBigWin ? 800 : 600);
+}
+
+// La ronda (tirada pagada y lo que haya activado) ha terminado: al historial
+function _endRound() {
+  history.finishRound(balance);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* sin localStorage */ }
 }
 
 function _symbolById(id) {
@@ -964,6 +987,9 @@ if (DEBUG) {
     },
     // Ids de los símbolos visibles: 5 columnas × 3 filas, de arriba abajo
     grid: () => reels.map(r => r.getVisibleSymbols().map(sym => sym.id)),
+    // Historial de jugadas y su verificación, ronda a ronda
+    history: () => history.rounds,
+    verifyHistory: () => history.rounds.map(verifyRound),
     // Última tirada tal como la decidió el motor: paradas, símbolos (ids) y premio
     lastResult: () => lastResult && {
       stops: lastResult.stops, total: lastResult.total,
