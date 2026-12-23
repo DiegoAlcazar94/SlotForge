@@ -57,6 +57,13 @@ all running inside a single HTML5 canvas, with no build step.
   and at least 2.5 s between spins
 - Settings remembered between visits
 
+**Game history**
+- The last 50 rounds, kept between visits: time, bet, win, balance and features triggered
+- Each round replayed spin by spin (paid spin, every Bonus Game spin, every free spin)
+  with its symbols, reel stops and winning lines
+- Every round is recalculated from its reel stops with the game's own engine and marked
+  as verified, or in red with the reason if anything does not match
+
 **Presentation**
 - Custom dinosaur-themed sprite artwork, animated characters on wins
 - Payline highlights, pulsing symbols and particle effects
@@ -107,6 +114,9 @@ SlotForge/
 │   ├── ResponsibleGaming.js # Time reminder, loss limit and autoplay stop rules
 │   ├── ResponsibleGamingScreen.js # Settings, reminder, limit and session-end windows
 │   ├── Markets.js           # Standard / strict rules (autoplay, time between spins)
+│   ├── GameHistory.js       # Last rounds, replay and verification from the reel stops
+│   ├── HistoryScreen.js     # Game history window: round list and spin-by-spin detail
+│   ├── Dialog.js            # Base of the modal windows
 │   ├── SoundManager.js      # Synthetic SFX and background music (Web Audio)
 │   ├── Credits.js           # Rounding and formatting of credit amounts
 │   ├── LoadingScreen.js     # Loading screen
@@ -162,14 +172,14 @@ Open `http://localhost:8000/?debug` and press a key to force the result of the n
 | `W` | Super Win             |
 | `L` | No win                |
 
-`window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)`, `skipMinutes(n)`, `lastResult()` and `state()`
+`window.slotDebug` also exposes `force(matrix)`, `forceBonusGame(matrices)`, `scenario(key)`, `skipMinutes(n)`, `lastResult()`, `history()`, `verifyHistory()` and `state()`
 for automated testing. Without `?debug` none of this is active.
 
 ### Tests
 
 Node 20 or newer, no dependencies to install:
 ```bash
-npm test             # unit tests: wins, Bonus Game, paytable, reel strips, spin engine, responsible gaming
+npm test             # unit tests: wins, Bonus Game, paytable, reel strips, spin engine, responsible gaming, history
 npm run rtp:check    # 10M spins with a fixed seed, fails outside 95.5% – 96.5%
 npm run par          # rewrites docs/PAR.md; a test fails if it is out of date
 ```
@@ -196,6 +206,14 @@ modulo bias.
 machine. A symbol appears on a strip as many times as its weight, and never twice
 within 3 positions, so a reel never shows the same symbol twice. Strips are generated
 from the weights with `node tools/make-strips.mjs`.
+
+**Game history** — a round is a paid spin plus everything it triggers. For each one the
+game keeps the reel stops, the visible symbols and the win of every spin, the bet and
+the balance before and after (the last 50 rounds, in `localStorage`). Because the reels
+only show what the engine decided, the stops are enough to rebuild a round:
+`GameHistory.js` recalculates it with the same engine and checks the symbols, every
+win, the Bonus Game multiplier, the number of feature spins and the final balance.
+Real-money games must offer this kind of recall of the last rounds played.
 
 **Symbols and weights** — the weight is how many times a symbol appears on each
 strip. Lower weight = rarer = higher payout.
@@ -261,6 +279,7 @@ node tools/rtp-sim.mjs 5000000 # hit rate, Big Win frequency
 - [x] Unit tests and CI with an RTP check
 - [x] Responsible gaming tools and a strict mode
 - [x] PAR sheet with the exact RTP
+- [x] Game history with replay and verification of every round
 
 ---
 
