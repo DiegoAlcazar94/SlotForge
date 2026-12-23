@@ -80,6 +80,7 @@ all running inside a single HTML5 canvas, with no build step.
 - RTP simulator that runs the real game modules in Node
 - PAR sheet generator with the exact RTP, hit frequencies and feature odds
 - Unit tests for wins, bonus rules and paytable, and a CI check that keeps the RTP at 95.5–96.5%
+- Browser tests (Playwright) that play the real game in landscape and portrait on every push
 
 ---
 
@@ -128,10 +129,13 @@ SlotForge/
 │   ├── rtp-sim.mjs          # Monte Carlo RTP simulator (Node), using the spin engine
 │   ├── par.mjs              # Exact RTP from the reel strips, no randomness
 │   ├── par-sheet.mjs        # Writes docs/PAR.md
-│   └── make-strips.mjs      # Generates ReelStrips.js from the symbol weights
+│   ├── make-strips.mjs      # Generates ReelStrips.js from the symbol weights
+│   └── serve.mjs            # Static server for local play and the browser tests
 ├── tests/                   # Unit tests (node --test)
-├── .github/workflows/       # CI: tests + RTP check
-├── package.json             # npm scripts only, no dependencies
+├── e2e/                     # Browser tests (Playwright)
+├── playwright.config.mjs    # Landscape and portrait, served by tools/serve.mjs
+├── .github/workflows/       # CI: unit tests, RTP check, browser tests
+├── package.json             # npm scripts; Playwright is the only dev dependency
 ├── docs/PAR.md              # PAR sheet (generated)
 └── docs/screenshots/        # README images
 ```
@@ -140,16 +144,13 @@ SlotForge/
 
 ## How to Run
 
-No build tools or dependencies required.
+No build step, and nothing to install to play.
 
 1. Clone the repository
-2. Serve locally with any static server:
+2. Serve it locally:
 ```bash
-# Option A — Python
-python3 -m http.server 8000
-
-# Option B — VS Code
-Install the "Live Server" extension and click "Go Live"
+npm start                    # Node, no dependencies (tools/serve.mjs)
+# or any static server, e.g. python3 -m http.server 8000
 ```
 
 3. Open `http://localhost:8000` in your browser
@@ -177,13 +178,27 @@ for automated testing. Without `?debug` none of this is active.
 
 ### Tests
 
-Node 20 or newer, no dependencies to install:
+Node 20 or newer. Unit tests and RTP checks need nothing installed:
 ```bash
 npm test             # unit tests: wins, Bonus Game, paytable, reel strips, spin engine, responsible gaming, history
 npm run rtp:check    # 10M spins with a fixed seed, fails outside 95.5% – 96.5%
 npm run par          # rewrites docs/PAR.md; a test fails if it is out of date
 ```
-GitHub Actions runs both on every push to `main` and every pull request.
+
+Browser tests play the real game in Chromium, in landscape (1392×768) and portrait (416×900),
+through the same canvas taps as a player and with `?debug` to force outcomes:
+```bash
+npm install                          # Playwright, the only (dev) dependency
+npx playwright install chromium      # once
+npm run test:e2e                     # starts the game server by itself
+```
+They cover a normal spin, the Bonus Game, free spins and Big Win, autoplay, the responsible
+gaming tools, strict mode, the game history and the layout (every control and window inside
+the screen, nothing overlapping, also after rotating). While the game plays they keep checking
+that the stopped reels show exactly what the engine decided, and any console error fails the test.
+
+GitHub Actions runs the unit tests, the RTP check and the browser tests on every push to `main`
+and every pull request; the browser test report, with screenshots, is kept as an artifact.
 
 ---
 
@@ -280,6 +295,7 @@ node tools/rtp-sim.mjs 5000000 # hit rate, Big Win frequency
 - [x] Responsible gaming tools and a strict mode
 - [x] PAR sheet with the exact RTP
 - [x] Game history with replay and verification of every round
+- [x] Browser tests in CI, landscape and portrait
 
 ---
 
