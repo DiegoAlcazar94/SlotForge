@@ -27,3 +27,25 @@ jobs:
       # 10 millones de tiradas con semilla fija: el resultado no cambia de una
       # ejecución a otra, solo si cambian los pesos, los premios o las reglas
       - run: npm run rtp:check
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # El juego real en Chromium, en horizontal y en vertical (e2e/)
+      - run: npm run test:e2e
+      # Informe con las capturas de cada prueba (y trazas de las que fallen)
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
