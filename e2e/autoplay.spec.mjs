@@ -5,6 +5,7 @@ test.beforeEach(async ({ game }) => game.open());
 const spinsDone = game => game.state().then(s => s.session.spins);
 
 test('AUTO juega las tiradas elegidas y se apaga solo', async ({ game }) => {
+  test.slow();   // 10 tiradas, y alguna puede abrir un bonus
   expect((await game.state()).spinsText).toBe('10');
   await game.click('autoContainer');
   expect((await game.state()).autoPlaying).toBe(true);

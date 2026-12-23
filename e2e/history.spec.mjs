@@ -20,6 +20,7 @@ test('historial: lista de rondas por páginas, de la más reciente a la más ant
 });
 
 test('historial: una ronda con minijuego y free spins se repasa tirada a tirada y está verificada', async ({ game, page }, testInfo) => {
+  test.slow();   // 19 tiradas con sus animaciones
   await game.spin({ scenario: 'm' });
   await game.click('historyBtn');
   await game.click('history:round-1');

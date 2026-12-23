@@ -12,6 +12,7 @@ async function expectBalance(game, balance) {
 }
 
 test('minijuego: 8 tiradas con su multiplicador, siempre con lo que decidió el motor', async ({ game, page }, testInfo) => {
+  test.slow();   // rondas largas: varias tiradas con sus animaciones
   const { balance } = await game.state();
   const reels = await game.watchReels();
   await game.spin({ scenario: 'n' });   // 3 Bonus: se juega el minijuego entero antes de volver
@@ -26,6 +27,7 @@ test('minijuego: 8 tiradas con su multiplicador, siempre con lo que decidió el 
 });
 
 test('free spins: 10 tiradas ×2 sin cobrar la apuesta', async ({ game }) => {
+  test.slow();
   const { balance } = await game.state();
   const reels = await game.watchReels();
   await game.spin({ scenario: 'f' });
@@ -39,6 +41,7 @@ test('free spins: 10 tiradas ×2 sin cobrar la apuesta', async ({ game }) => {
 });
 
 test('minijuego y free spins en la misma tirada: primero el minijuego', async ({ game, page }) => {
+  test.slow();
   const { balance } = await game.state();
   let order = [];
   await page.exposeFunction('__phase', phase => { if (order.at(-1) !== phase) order.push(phase); });
