@@ -90,6 +90,7 @@ export class StartScreen {
     btn.interactive = true;
     btn.cursor      = 'pointer';
     this.container.addChild(btn);
+    this.playBtn = btn;
 
     const bg = new PIXI.Graphics();
     bg.beginFill(0xFFD700);

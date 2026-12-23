@@ -992,7 +992,7 @@ if (DEBUG) {
         spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, historyBtn, demoBadge, sessionBar: sessionBar.container };
       if (currentScreen === 'start') {
         const [startMusic, startSound] = [...audioToggles].slice(-2);
-        Object.assign(parts, { startMusic, startSound });
+        Object.assign(parts, { startMusic, startSound, playNow: introScreen.playBtn });
       }
       if (rgScreen.isOpen()) {
         rgScreen.container.children[1]?.children.forEach(function find(o) {
@@ -1006,6 +1006,10 @@ if (DEBUG) {
           if (o.name) parts[`history:${o.name}`] = o;
           o.children?.forEach(find);
         });
+      }
+      // Panel de la ventana abierta (el hijo 0 es el fondo oscuro a pantalla completa)
+      for (const [key, screen] of [['infoPanel', infoScreen], ['rgPanel', rgScreen], ['historyPanel', historyScreen]]) {
+        if (screen.isOpen() && screen.container.children[1]) parts[key] = screen.container.children[1];
       }
       if (infoScreen.isOpen()) Object.assign(parts, { infoClose: infoScreen.closeBtn, infoPrev: infoScreen.prevBtn, infoNext: infoScreen.nextBtn });
       return Object.fromEntries(Object.entries(parts).filter(([, o]) => o.visible).map(([name, o]) => {
