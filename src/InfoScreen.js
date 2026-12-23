@@ -301,6 +301,7 @@ export class InfoScreen {
       ['TIME REMINDER', 'Every 15, 30 or 60 minutes the game stops before the next paid spin and shows your session so far.'],
       ['LOSS LIMIT',    'No paid spin can take your session losses past the limit you set. During a session it can only be lowered.'],
       ['AUTO',          'Autoplay stops by itself after a win of the size you choose, when the balance runs out or when the next spin would pass the loss limit.'],
+      ['GAME HISTORY',  'The clock button next to the i button lists your last 50 rounds. Open one to see every spin, its reel stops and its wins, recalculated to check they match.'],
       ['STRICT MODE',   'Add ?market=strict to the address to play with stricter rules, based on UK slot design rules: no autoplay and at least 2.5 seconds between spins.'],
     ];
     let y = 0;
