@@ -6,7 +6,7 @@
 // carretes son independientes entre sí. Con eso basta recorrer las 12^5
 // combinaciones de símbolos de una línea, en lugar de las ~751M paradas posibles.
 import { BASE_STRIPS, BONUS_STRIPS } from '../src/ReelStrips.js';
-import { matrixAt } from '../src/SpinEngine.js';
+import { matrixAt, FREE_SPINS, FREE_SPINS_MULTIPLIER } from '../src/SpinEngine.js';
 import { resolveBonusSpin, BONUS_ROWS, BONUS_SPINS, BONUS_PAYLINES } from '../src/BonusGameRules.js';
 import { SYMBOLS } from '../src/SymbolMap.js';
 import { WinChecker } from '../src/WinChecker.js';
@@ -94,7 +94,7 @@ export function bonusTriggerStats(strips = BASE_STRIPS) {
   return { dist, trigger: dist.slice(3).reduce((a, p) => a + p, 0) };
 }
 
-export const FREE_SPINS = 10, FREE_SPINS_MULTIPLIER = 2;
+export { FREE_SPINS, FREE_SPINS_MULTIPLIER };
 
 /**
  * Free spins: 10 tiradas ×2 sin minijuego ni retrigger, así que cada una vale

@@ -10,6 +10,10 @@ import { randomInt } from './Rng.js';
 
 export const ROWS = 3;
 
+// Free spins: 3+ Scatter dan estas tiradas, con este multiplicador, sin minijuego ni retrigger
+export const FREE_SPINS = 10;
+export const FREE_SPINS_MULTIPLIER = 2;
+
 const checker = new WinChecker();
 
 /** Posición de parada de cada tira: la que queda en la fila de arriba. */

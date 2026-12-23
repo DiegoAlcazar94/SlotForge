@@ -1,5 +1,6 @@
 // src/FreeSpinsManager.js
 import { formatCredits, roundCredits } from './Credits.js';
+import { FREE_SPINS, FREE_SPINS_MULTIPLIER } from './SpinEngine.js';
 import { destroyChildren, destroyDisplayObject, drawFullScreenRect } from './PixiUtils.js';
 
 export class FreeSpinsManager {
@@ -9,9 +10,9 @@ export class FreeSpinsManager {
     this.H          = appHeight;
 
     this.active      = false;
-    this.spinsTotal  = 10;
+    this.spinsTotal  = FREE_SPINS;
     this.spinsLeft   = 0;
-    this.multiplier  = 2;
+    this.multiplier  = FREE_SPINS_MULTIPLIER;
     this.totalWon    = 0;
 
     // Full-screen overlay (intro / outro)

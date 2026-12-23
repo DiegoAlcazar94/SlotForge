@@ -4,7 +4,7 @@
 //   --min/--max sale con error si el RTP total queda fuera de ese rango, en %
 // Incluye juego base, Scatter, free spins (10 tiradas ×2, sin retrigger) y minijuego de bonus.
 // Juega con el mismo motor que el navegador (SpinEngine.js): tiras de carrete incluidas.
-import { spinBaseGame, spinBonusGame } from '../src/SpinEngine.js';
+import { spinBaseGame, spinBonusGame, FREE_SPINS, FREE_SPINS_MULTIPLIER as FS_MULT } from '../src/SpinEngine.js';
 import { BONUS_SPINS } from '../src/BonusGameRules.js';
 import { setRandomSource, seededRandom } from '../src/Rng.js';
 import { WIN_TIERS } from '../src/BigWinScreen.js';
@@ -16,7 +16,7 @@ const SEED   = option('seed'), MIN = option('min'), MAX = option('max');
 
 if (SEED !== undefined) setRandomSource(seededRandom(SEED));
 
-const BET = 9, FREE_SPINS = 10, FS_MULT = 2;
+const BET = 9;
 
 function playBonusGame() {
   let won = 0, multiplier = 1;
