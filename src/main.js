@@ -678,7 +678,7 @@ function _applyLayout(next) {
     _place(demoGroup,    18,          16,             1.35);
     sessionBar.setAlign('right');
     _place(sessionGroup, W - 18,      16,             1.35);
-    _place(betGroup,     W / 2 - 225, panelTop + 245, 1.1);
+    _place(betGroup,     W / 2 - 232, panelTop + 245, 1.1);   // sin pisar el botón SPIN
     _place(spinGroup,    W / 2,       panelTop + 250, 1.2);
     _place(autoGroup,    W / 2 + 235, panelTop + 180, 1.1);
     _place(spinsGroup,   W / 2 + 235, panelTop + 310, 1.35);
