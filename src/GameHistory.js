@@ -130,3 +130,25 @@ export function verifyRound(round) {
 
   return { ok: problems.length === 0, forced: all.some(spin => spin.stops === null), problems };
 }
+
+// ── REPETICIÓN ──────────────────────────────────────────────
+
+/**
+ * Las tiradas de una ronda en orden, cada una calculada de nuevo con el motor a
+ * partir de sus símbolos: premios de línea, Scatter, Bonus y multiplicador.
+ * @returns {{ kind: 'base'|'bonus'|'free', number: number, of: number, spin: object, result: object }[]}
+ */
+export function roundSpins(round) {
+  const { bet } = round;
+  const spins = [{ kind: 'base', number: 1, of: 1, spin: round.base,
+    result: evaluateBaseGame(toSymbols(round.base.matrix, SYMBOLS), bet) }];
+  let multiplier = 1;
+  round.bonusGame.forEach((spin, i) => {
+    const result = resolveBonusSpin(toSymbols(spin.matrix, BONUS_SYMBOLS), multiplier, bet);
+    spins.push({ kind: 'bonus', number: i + 1, of: round.bonusGame.length, spin, result });
+    multiplier = result.multiplier;
+  });
+  round.freeSpins.forEach((spin, i) => spins.push({ kind: 'free', number: i + 1, of: round.freeSpins.length, spin,
+    result: evaluateBaseGame(toSymbols(spin.matrix, SYMBOLS), bet, { multiplier: FREE_SPINS_MULTIPLIER, inFreeSpins: true }) }));
+  return spins;
+}

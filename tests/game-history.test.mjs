@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GameHistory, verifyRound } from '../src/GameHistory.js';
+import { GameHistory, verifyRound, roundSpins } from '../src/GameHistory.js';
 import { spinBaseGame, spinBonusGame, evaluateBaseGame, FREE_SPINS_MULTIPLIER } from '../src/SpinEngine.js';
 import { setRandomSource, seededRandom } from '../src/Rng.js';
 import { roundCredits } from '../src/Credits.js';
@@ -108,4 +108,14 @@ test('el historial se guarda en JSON y se recupera; una ronda sin terminar no se
   const history = new GameHistory(saved);
   assert.deepEqual(history.rounds.map(r => r.id), ROUNDS.slice(1, 4).map(r => r.id));
   for (const round of history.rounds) assert.equal(verifyRound(round).ok, true);
+});
+
+test('la repetición de una ronda da cada tirada en orden y con los mismos premios', () => {
+  for (const round of [withBonus(), withFree()]) {
+    const spins = roundSpins(round);
+    assert.equal(spins.length, 1 + round.bonusGame.length + round.freeSpins.length);
+    assert.deepEqual(spins.map(s => s.result.total), [round.base, ...round.bonusGame, ...round.freeSpins].map(s => s.win));
+  }
+  const bonus = roundSpins(withBonus()).filter(s => s.kind === 'bonus');
+  assert.deepEqual(bonus.map(s => s.number), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
