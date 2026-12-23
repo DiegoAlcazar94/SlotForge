@@ -34,6 +34,7 @@ export class BonusGame {
     this.spinsLeft    = 0;
     this.multiplier   = 1;
     this.totalWon     = 0;
+    this.spinning     = false;
     this.forcedSpins  = [];   // matrices para las próximas tiradas (modo debug)
 
     this.container = new PIXI.Container();
@@ -84,6 +85,7 @@ export class BonusGame {
   // ── TIRADAS ───────────────────────────────────────────────
 
   _spin() {
+    this.spinning = true;   // de aquí a que paran todos (los carretes arrancan escalonados)
     this.winAnimator.clear();
     this.spinsLeft--;
     this._renderTexts();
@@ -109,6 +111,7 @@ export class BonusGame {
   }
 
   _resolve({ wins, bonuses, multiplier, total }) {
+    this.spinning = false;
 
     this.winAnimator.playWins(wins, this.reels);   // también limpia lo anterior
     if (bonuses.length > 0) {

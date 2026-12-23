@@ -1069,7 +1069,7 @@ if (DEBUG) {
       bonusGameMultiplier: bonusGame.multiplier,
       bonusGameWon: bonusGame.totalWon,
       // Con los carretes del minijuego parados, ¿muestran lo que decidió el motor? (null: girando)
-      bonusGameShowsResult: bonusGame.reels.some(reel => reel.spinning) ? null : !bonusGame.lastResult || bonusGame.reels.every((reel, i) =>
+      bonusGameShowsResult: bonusGame.spinning ? null : !bonusGame.lastResult || bonusGame.reels.every((reel, i) =>
         reel.getVisibleSymbols().every((sym, row) => sym.id === bonusGame.lastResult.matrix[i][row].id)),
     }),
   };
