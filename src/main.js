@@ -20,6 +20,7 @@ import { ResponsibleGamingScreen } from './ResponsibleGamingScreen.js';
 import { marketFromQuery, canStartSpin } from './Markets.js';
 import { roundCredits, formatCredits } from './Credits.js';
 import { GameHistory, verifyRound } from './GameHistory.js';
+import { HistoryScreen } from './HistoryScreen.js';
 
 const APP_WIDTH   = 1392;
 const APP_HEIGHT  = 768;
@@ -463,14 +464,39 @@ infoBtn.on('pointerdown', () => { if (_canOpenInfo()) infoScreen.open(); });
 infoBtn.on('pointerover', () => { infoBtnBg.tint = 0xaaaaff; });
 infoBtn.on('pointerout',  () => { infoBtnBg.tint = 0xFFFFFF; });
 
+// ── 7b. BOTÓN DE HISTORIAL ────────────────────────────────
+// A la izquierda del de información, con un reloj dibujado (sin depender de fuentes)
+const HISTORY_X  = INFO_X - 62;
+const historyBtn = new PIXI.Container();
+historyBtn.interactive = true;
+historyBtn.cursor      = 'pointer';
+historyBtn.position.set(HISTORY_X, INFO_Y);
+historyBtn.hitArea     = new PIXI.Circle(0, 0, 32);
+const historyBtnBg = new PIXI.Graphics();
+historyBtnBg.beginFill(0x1e1e3f);
+historyBtnBg.lineStyle(2, 0x5555cc);
+historyBtnBg.drawCircle(0, 0, 23);
+historyBtnBg.endFill();
+const historyIcon = new PIXI.Graphics();
+historyIcon.lineStyle(3, 0xaaaaff);
+historyIcon.arc(0, 0, 12, -Math.PI * 0.35, Math.PI * 1.45);   // esfera abierta arriba a la derecha
+historyIcon.moveTo(0, -6).lineTo(0, 0).lineTo(5, 4);         // agujas
+historyIcon.lineStyle(0).beginFill(0xaaaaff).drawPolygon([5, -14, 12, -16, 10, -8]).endFill();   // flecha: hacia atrás
+historyBtn.addChild(historyBtnBg, historyIcon);
+historyBtn.on('pointerdown', () => { if (_canOpenInfo()) historyScreen.open(); });
+historyBtn.on('pointerover', () => { historyBtnBg.tint = 0xaaaaff; });
+historyBtn.on('pointerout',  () => { historyBtnBg.tint = 0xFFFFFF; });
+
 // Solo con el juego parado: si no, la ventana taparía tiradas y premios
 function _canOpenInfo() {
-  return !isSpinning && !autoPlaying && !_inFeature() && !infoScreen.isOpen() && !rgScreen.isOpen();
+  return !isSpinning && !autoPlaying && !_inFeature() && !infoScreen.isOpen() && !rgScreen.isOpen() && !historyScreen.isOpen();
 }
 function _renderInfoBtn() {
   const usable = _canOpenInfo();
-  infoBtn.interactive = usable;
-  infoBtn.alpha       = usable ? 1 : 0.5;
+  for (const btn of [infoBtn, historyBtn]) {
+    btn.interactive = usable;
+    btn.alpha       = usable ? 1 : 0.5;
+  }
 }
 
 // ── 8. AVISO DE DEMO ──────────────────────────────────────
@@ -544,6 +570,7 @@ spinsGroup.visible = market.autoplay;
 const musicGroup   = _group([musicToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, musicToggle.y + AUDIO_BTN_H / 2);
 const soundGroup   = _group([soundToggle], AUDIO_BTN_X + AUDIO_BTN_W / 2, soundToggle.y + AUDIO_BTN_H / 2);
 const infoGroup    = _group([infoBtn], INFO_X, INFO_Y);
+const historyGroup = _group([historyBtn], HISTORY_X, INFO_Y);
 const demoGroup    = _group([demoBadge], 14, 12);
 const sessionGroup = _group([sessionBar.container], SESSION_X, 12);
 
@@ -558,7 +585,8 @@ app.stage.addChildAt(bannerPortrait, app.stage.getChildIndex(bannerInferior));
 // por debajo de los botones: se veían sin oscurecer y seguían recibiendo clics
 // (p. ej. SPIN durante el Big Win lanzaba otra tirada). addChild las mueve
 // al final del stage, por encima de toda la UI.
-app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container, rgScreen.container);
+const historyScreen = new HistoryScreen(app, { getRounds: () => history.rounds });
+app.stage.addChild(freeSpinsManager.hud, freeSpinsManager.overlay, bonusGame.container, bigWinScreen.container, rgScreen.container, historyScreen.container);
 // Aviso de demo y barra de sesión, por encima de todo: siempre a la vista
 app.stage.addChild(demoGroup, sessionGroup);
 
@@ -646,6 +674,7 @@ function _applyLayout(next) {
     _place(musicGroup,   W - 264,     panelTop + 66,  1.4);
     _place(soundGroup,   W - 114,     panelTop + 66,  1.4);
     _place(infoGroup,    W - 378,     panelTop + 66,  1.25);
+    _place(historyGroup, W - 440,     panelTop + 66,  1.25);
     _place(demoGroup,    18,          16,             1.35);
     sessionBar.setAlign('right');
     _place(sessionGroup, W - 18,      16,             1.35);
@@ -657,7 +686,7 @@ function _applyLayout(next) {
     for (const layer of [machine, winAnimator.overlayContainer]) _place(layer, 0, 0);
     sessionBar.setAlign('left');
     girl1Box.visible = girl2Box.visible = true;
-    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup, demoGroup, sessionGroup]) {
+    for (const group of [girl1Box, girl2Box, balanceGroup, betGroup, spinGroup, autoGroup, spinsGroup, musicGroup, soundGroup, infoGroup, historyGroup, demoGroup, sessionGroup]) {
       _place(group, group.home.x, group.home.y);
     }
   }
@@ -668,6 +697,7 @@ function _applyLayout(next) {
   bonusGame.setLayout(layout);
   infoScreen.setLayout(layout);
   rgScreen.setLayout(layout);
+  historyScreen.setLayout(layout);
   if (introScreen) _placeScreen(introScreen.container, 1.15);
 }
 
@@ -742,7 +772,7 @@ function _onAutoPlay() {
 }
 
 function _onSpin() {
-  if (isSpinning || inBonusGame || rgScreen.isOpen()) return;
+  if (isSpinning || inBonusGame || rgScreen.isOpen() || historyScreen.isOpen()) return;
   if (!inFreeSpins && balance < bet) return;
   if (!inFreeSpins && !_responsibleGamingAllows()) {
     spinBtn.texture = PIXI.Texture.from('src/Assets/Symbols/Button1.png');   // la ventana tapa el pointerup
@@ -959,7 +989,7 @@ if (DEBUG) {
     // Rectángulos en pantalla (unidades de diseño) de los elementos principales
     bounds() {
       const parts = { machine, girl1Box, girl2Box, balanceGroup, betGroup, lessContainer, addContainer, spinContainer, autoContainer,
-        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, demoBadge, sessionBar: sessionBar.container };
+        spinsGroup, arrowLeft, arrowRight, musicToggle, soundToggle, infoBtn, historyBtn, demoBadge, sessionBar: sessionBar.container };
       if (currentScreen === 'start') {
         const [startMusic, startSound] = [...audioToggles].slice(-2);
         Object.assign(parts, { startMusic, startSound });
@@ -970,6 +1000,12 @@ if (DEBUG) {
           o.children?.forEach(find);
         });
         if (rgScreen.closeBtn && !rgScreen.closeBtn.destroyed) parts.rgClose = rgScreen.closeBtn;
+      }
+      if (historyScreen.isOpen()) {
+        historyScreen.container.children[1]?.children.forEach(function find(o) {
+          if (o.name) parts[`history:${o.name}`] = o;
+          o.children?.forEach(find);
+        });
       }
       if (infoScreen.isOpen()) Object.assign(parts, { infoClose: infoScreen.closeBtn, infoPrev: infoScreen.prevBtn, infoNext: infoScreen.nextBtn });
       return Object.fromEntries(Object.entries(parts).filter(([, o]) => o.visible).map(([name, o]) => {
@@ -1021,6 +1057,7 @@ if (DEBUG) {
       freeSpinsHud: freeSpinsManager.hud.visible,
       market: market.id,
       rg: { ...rgSettings, open: rgScreen.isOpen(), lastRealityCheckMs },
+      historyOpen: historyScreen.isOpen(),
       session: { elapsedMs: session.elapsedMs, staked: session.staked, won: session.won, net: session.net, spins: session.spins },
       inBonusGame,
       bonusGameVisible: bonusGame.container.visible,
