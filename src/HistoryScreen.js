@@ -2,11 +2,11 @@
 // Ventana del historial de jugadas: la lista de las últimas rondas, de la más
 // reciente a la más antigua, y el detalle de cada una tirada a tirada.
 // Los datos vienen de GameHistory.js.
-import { HISTORY_LIMIT, roundSpins } from './GameHistory.js';
+import { HISTORY_LIMIT, roundSpins, verifyRound } from './GameHistory.js';
 import { SYMBOLS } from './SymbolMap.js';
 import { FREE_SPINS } from './SpinEngine.js';
 import { formatCredits } from './Credits.js';
-import { Dialog, GOLD, LILAC, GREEN, BOLD } from './Dialog.js';
+import { Dialog, GOLD, LILAC, GREEN, RED, BOLD } from './Dialog.js';
 
 const PER_PAGE = 6;
 const ROW_H    = 62;
@@ -126,7 +126,17 @@ export class HistoryScreen extends Dialog {
         `WIN ${formatCredits(round.totalWin)}   ·   BALANCE ${formatCredits(round.balanceBefore)} → ${formatCredits(round.balanceAfter)}`;
       const head = this._text(summary, w / 2, 0, { size: 16, color: 0xdcdcf0, wrap: w, anchor: [0.5, 0], align: 'center' });
       body.addChild(head);
-      let y = head.height + 18;
+      let y = head.height + 10;
+
+      // Comprobación: la ronda se vuelve a calcular desde las paradas con el motor del juego
+      const check = verifyRound(round);
+      const [mark, color] = !check.ok     ? [`✗  DOES NOT MATCH: ${check.problems[0]}`, RED]
+                          : check.forced  ? ['✓  CHECKED against the recorded symbols (forced in debug mode)', LILAC]
+                          :                 ['✓  VERIFIED: every spin recalculated from its reel stops', GREEN];
+      const badge = this._text(mark, w / 2, y, { font: BOLD, size: 14, color, wrap: w, anchor: [0.5, 0], align: 'center' });
+      badge.name = check.ok ? 'verified' : 'mismatch';
+      body.addChild(badge);
+      y += badge.height + 16;
 
       // Tirada que se ve, con ◀ ▶ para recorrer la ronda
       const spins = roundSpins(round);
