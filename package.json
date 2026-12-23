@@ -6,6 +6,7 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
+    "start": "node tools/serve.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "rtp": "node tools/rtp-sim.mjs 5000000",
     "rtp:check": "node tools/rtp-sim.mjs 10000000 --seed 1 --min 95.5 --max 96.5",
